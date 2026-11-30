@@ -27,8 +27,9 @@
         "HANDOFF.md",
         "test/run-tests.mjs"
       ],
-      "status": "active",
-      "claimedAt": "2026-11-30T22:21:02.988Z"
+      "status": "released",
+      "claimedAt": "2026-11-30T22:21:02.988Z",
+      "releasedAt": "2026-11-30T22:30:33.640Z"
     }
   ]
 }
