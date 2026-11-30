@@ -11,8 +11,9 @@
         "PROMOTION.md",
         "HANDOFF.md"
       ],
-      "status": "active",
-      "claimedAt": "2026-11-30T22:15:23.922Z"
+      "status": "released",
+      "claimedAt": "2026-11-30T22:15:23.922Z",
+      "releasedAt": "2026-11-30T22:20:58.780Z"
     }
   ]
 }
