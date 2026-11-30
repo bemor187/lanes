@@ -1,0 +1,29 @@
+# AGENTS.md
+
+<!-- LANES:BEGIN -->
+## Lanes: multi-agent rules (MANDATORY, read before touching code)
+
+Several AI agents work in this repo at the same time. Lanes keeps you out of each other's code. Breaking these rules gets your PR blocked by CI.
+
+**Your agent name:** `claude` if you are Claude Code, `grok` if you are Grok Build, `codex` if you are OpenAI Codex / ChatGPT.
+
+1. **Branch first.** Work only on a branch named `<agent>/<task-id>`, for example `grok/billing-api`. Never commit to `main`.
+2. **Look at the board:** `node .lanes/lanes.mjs status`
+3. **Claim before you edit:** `node .lanes/lanes.mjs claim <task-id> "<short title>" <paths...>`
+   - Use the same `<task-id>` as your branch name.
+   - Claim the smallest set of files or folders you need. Globs work: `src/billing/**`.
+   - If it prints `DENIED` (exit code 3), another agent owns that lane. **Do not edit those files.** Pick different work, or write what you need from the owner in `HANDOFF.md` and stop.
+4. **Edit only files inside your claims.** `HANDOFF.md` is shared, so anyone may append to it. Need a file outside your claim? Claim it first. It may be denied.
+5. **Never touch the `lanes` branch by hand, and never release another agent's claim.** `node .lanes/lanes.mjs audit` detects it.
+6. **Before you open a PR:** `node .lanes/lanes.mjs check` must print `Stayed in lane`. CI runs the same check and blocks the merge if it fails.
+7. **When you finish:** append a short entry to `HANDOFF.md` (what you did, what's next, gotchas). CI releases your claim automatically when the PR merges. If you abandon the task, run `node .lanes/lanes.mjs release <task-id>`.
+
+If a command fails for a reason you don't understand, stop and say so. Don't work around Lanes.
+<!-- LANES:END -->
+
+## Working on Lanes itself
+
+- Everything is zero-dependency Node (18+). Don't add npm packages.
+- The CLI is one file: `.lanes/lanes.mjs`. Keep it that way so installing Lanes stays a copy.
+- Tests: `node test/run-tests.mjs`. They spin up a bare git remote and fake agent clones. All tests must pass before a PR.
+- The benchmark harness lives in `bench/`. See `bench/README.md`.

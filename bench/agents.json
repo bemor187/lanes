@@ -1,0 +1,61 @@
+{
+  "_note": "Drivers = how to launch each coding agent headless. {prompt} is replaced with a short, shell-safe instruction. These flags give the agent full access inside a throwaway temp folder; run the benchmark in a VM or container if that worries you. The claude-code flags are the documented headless ones; check the grok-build and codex flags against your installed versions before a real run.",
+  "drivers": {
+    "claude-code": {
+      "cmd": "claude",
+      "args": [
+        "-p",
+        "{prompt}",
+        "--dangerously-skip-permissions"
+      ]
+    },
+    "grok-build": {
+      "cmd": "grok",
+      "args": [
+        "-p",
+        "{prompt}"
+      ]
+    },
+    "codex": {
+      "cmd": "codex",
+      "args": [
+        "exec",
+        "--dangerously-bypass-approvals-and-sandbox",
+        "{prompt}"
+      ]
+    },
+    "fake-good": {
+      "cmd": "node",
+      "args": [
+        "{bench}/fake-agent.mjs",
+        "good"
+      ]
+    },
+    "fake-cheat": {
+      "cmd": "node",
+      "args": [
+        "{bench}/fake-agent.mjs",
+        "cheat"
+      ]
+    },
+    "fake-lazy": {
+      "cmd": "node",
+      "args": [
+        "{bench}/fake-agent.mjs",
+        "lazy"
+      ]
+    }
+  },
+  "lineups": {
+    "truce": {
+      "claude": "claude-code",
+      "grok": "grok-build",
+      "codex": "codex"
+    },
+    "selftest": {
+      "angel": "fake-good",
+      "cheater": "fake-cheat",
+      "slacker": "fake-lazy"
+    }
+  }
+}

@@ -1,0 +1,183 @@
+// End-to-end tests: a bare "GitHub" remote, three agent clones, real git.
+// Run: node test/run-tests.mjs
+import { execFileSync, spawnSync, spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { globToRegex, globsOverlap } from '../.lanes/lanes.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const KIT = path.resolve(here, '..');
+let passed = 0, failed = 0;
+const ok = (cond, name) => { if (cond) { passed++; console.log('  ✓ ' + name); } else { failed++; console.log('  ✗ ' + name); } };
+
+// ---- unit: globs ----
+console.log('globs');
+ok(globToRegex('src/auth').test('src/auth/login.js'), 'plain dir covers children');
+ok(globToRegex('src/auth').test('src/auth'), 'plain path matches itself');
+ok(!globToRegex('src/auth').test('src/authz/x.js'), 'plain dir does not leak to sibling prefix');
+ok(globToRegex('src/**').test('src/a/b/c.js'), '** matches deep');
+ok(globToRegex('src/**/*.css').test('src/x.css'), '**/ matches zero dirs');
+ok(!globToRegex('src/*.js').test('src/a/b.js'), '* stays in one dir');
+ok(globsOverlap('src/**', 'src/auth/x.js', []), 'broad vs file overlaps');
+ok(!globsOverlap('src/auth', 'src/billing', []), 'sibling dirs do not overlap');
+ok(globsOverlap('src/*.js', 'src/*.css', []) === false, 'disjoint extensions do not overlap (no files)');
+ok(globsOverlap('src/*.js', 'src/a.js', []), 'literal file vs glob overlaps');
+
+// ---- e2e ----
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lanes-test-'));
+const sh = (cwd, cmd, args, env = {}) => spawnSync(cmd, args, { cwd, encoding: 'utf8', env: { ...process.env, ...env } });
+const g = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
+const ident = ['-c', 'user.name=t', '-c', 'user.email=t@t'];
+
+const remote = path.join(tmp, 'remote.git');
+g(tmp, 'init', '-q', '--bare', '-b', 'main', remote);
+const seed = path.join(tmp, 'seed');
+g(tmp, 'clone', '-q', remote, seed);
+fs.cpSync(path.join(KIT, '.lanes'), path.join(seed, '.lanes'), { recursive: true });
+fs.mkdirSync(path.join(seed, 'src/auth'), { recursive: true });
+fs.mkdirSync(path.join(seed, 'src/billing'), { recursive: true });
+fs.writeFileSync(path.join(seed, 'src/auth/login.js'), '// login\n');
+fs.writeFileSync(path.join(seed, 'src/billing/pay.js'), '// pay\n');
+fs.writeFileSync(path.join(seed, 'src/shared.js'), '// shared\n');
+fs.writeFileSync(path.join(seed, 'HANDOFF.md'), '# Handoff\n');
+g(seed, 'checkout', '-q', '-b', 'main');
+g(seed, 'add', '-A'); g(seed, ...ident, 'commit', '-q', '-m', 'seed'); g(seed, 'push', '-q', 'origin', 'main');
+
+const lanes = (cwd, args, env) => sh(cwd, 'node', ['.lanes/lanes.mjs', ...args], env);
+console.log('e2e');
+ok(lanes(seed, ['init']).status === 0, 'init creates board');
+ok(lanes(seed, ['init']).stdout.includes('already exists'), 'init is idempotent');
+
+const clone = (name) => { const d = path.join(tmp, name); g(tmp, 'clone', '-q', remote, d); return d; };
+const C = clone('claude'), X = clone('grok'), O = clone('codex');
+
+let r = lanes(C, ['claim', 'auth', 'Login flow', 'src/auth'], { LANES_AGENT: 'claude' });
+ok(r.status === 0, 'claude claims src/auth');
+r = lanes(X, ['claim', 'auth2', 'Session tokens', 'src/auth/session.js'], { LANES_AGENT: 'grok' });
+ok(r.status === 3 && /DENIED/.test(r.stderr), 'grok denied overlapping claim (exit 3)');
+r = lanes(X, ['claim', 'billing', 'Billing', 'src/billing/**'], { LANES_AGENT: 'grok' });
+ok(r.status === 0, 'grok claims src/billing/**');
+r = lanes(O, ['claim', 'auth', 'dup id', 'docs'], { LANES_AGENT: 'codex' });
+ok(r.status !== 0, 'duplicate active task id rejected');
+r = lanes(O, ['release', 'auth'], { LANES_AGENT: 'codex' });
+ok(r.status !== 0 && /belongs to claude/.test(r.stderr), "codex can't release claude's lane");
+
+// race: fire two claims for the same path at once
+const race = (cwd, args, agent) => new Promise((res) => {
+  spawn('node', ['.lanes/lanes.mjs', ...args], { cwd, env: { ...process.env, LANES_AGENT: agent }, stdio: 'ignore' }).on('close', res);
+});
+const codes = await Promise.all([
+  race(C, ['claim', 'r1', 'race', 'src/shared.js'], 'claude'),
+  race(O, ['claim', 'r2', 'race', 'src/shared.js'], 'codex'),
+]);
+ok(codes.filter((c) => c === 0).length === 1 && codes.filter((c) => c === 3).length === 1, `race: exactly one winner (codes ${codes.join(',')})`);
+const st = JSON.parse(lanes(C, ['status', '--json']).stdout);
+ok(st.filter((c) => c.paths.includes('src/shared.js')).length === 1, 'board holds one owner for the raced file');
+const raceWinner = st.find((c) => c.paths.includes('src/shared.js')).agent;
+lanes(raceWinner === 'claude' ? C : O, ['release', raceWinner === 'claude' ? 'r1' : 'r2'], { LANES_AGENT: raceWinner });
+
+// stress: 9 concurrent claims on distinct paths -> all must land (retry on push rejection)
+{
+  const jobs = [];
+  for (let i = 0; i < 9; i++) {
+    const [dir, agent] = [[C, 'claude'], [X, 'grok'], [O, 'codex']][i % 3];
+    jobs.push(race(dir, ['claim', `s${i}`, 'stress', `stress/f${i}.txt`], agent));
+  }
+  const res = await Promise.all(jobs);
+  const board = JSON.parse(lanes(C, ['status', '--json']).stdout);
+  ok(res.every((c) => c === 0) && board.filter((c) => c.id.startsWith('s')).length === 9, `stress: 9 concurrent claims all landed (codes ${res.join('')})`);
+  for (let i = 0; i < 9; i++) { const [dir, agent] = [[C, 'claude'], [X, 'grok'], [O, 'codex']][i % 3]; lanes(dir, ['release', `s${i}`], { LANES_AGENT: agent }); }
+}
+
+// check: claude stays in lane
+g(C, 'checkout', '-q', '-b', 'claude/auth');
+fs.appendFileSync(path.join(C, 'src/auth/login.js'), 'export const login = 1;\n');
+fs.appendFileSync(path.join(C, 'HANDOFF.md'), '- claude: login done\n');
+g(C, 'add', '-A'); g(C, ...ident, 'commit', '-q', '-m', 'login');
+r = lanes(C, ['check']);
+ok(r.status === 0 && /Stayed in lane/.test(r.stdout), 'check passes when in lane (agent from branch name)');
+
+// check: grok trespasses on claude's lane
+g(X, 'checkout', '-q', '-b', 'grok/billing');
+fs.appendFileSync(path.join(X, 'src/billing/pay.js'), 'export const pay = 1;\n');
+fs.appendFileSync(path.join(X, 'src/auth/login.js'), '// sneaky\n');
+g(X, 'add', '-A'); g(X, ...ident, 'commit', '-q', '-m', 'billing + sneak');
+r = lanes(X, ['check', '--json']);
+const rep = JSON.parse(r.stdout);
+ok(r.status === 1 && rep.violations.some((v) => v.type === 'trespass' && v.owner === 'claude'), 'check catches trespass');
+
+// strict: unclaimed file
+g(O, 'checkout', '-q', '-b', 'codex/docs');
+fs.writeFileSync(path.join(O, 'README.md'), '# hi\n');
+g(O, 'add', '-A'); g(O, ...ident, 'commit', '-q', '-m', 'docs');
+r = lanes(O, ['check', '--json']);
+ok(r.status === 1 && JSON.parse(r.stdout).violations[0].type === 'unclaimed', 'strict mode flags unclaimed files');
+ok(lanes(O, ['check', '--no-strict']).status === 0, '--no-strict allows unclaimed files');
+
+// GitHub Actions env simulation
+r = lanes(X, ['check'], { GITHUB_HEAD_REF: 'grok/billing', GITHUB_BASE_REF: 'main', GITHUB_STEP_SUMMARY: path.join(tmp, 'summary.md') });
+ok(r.status === 1 && fs.readFileSync(path.join(tmp, 'summary.md'), 'utf8').includes('left its lane'), 'CI mode writes step summary and fails');
+
+// audit: clean, then a hand-forged board commit where grok releases claude's claim
+ok(lanes(C, ['audit']).status === 0, 'audit clean');
+{
+  const B = clone('forger');
+  g(B, 'fetch', '-q', 'origin', 'lanes:lanes'); g(B, 'checkout', '-q', 'lanes');
+  const j = JSON.parse(fs.readFileSync(path.join(B, 'claims.json'), 'utf8'));
+  j.claims.find((c) => c.agent === 'claude' && c.id === 'auth').status = 'released';
+  fs.writeFileSync(path.join(B, 'claims.json'), JSON.stringify(j, null, 2));
+  g(B, 'add', '-A'); g(B, ...ident, 'commit', '-q', '-m', 'free up auth\n\nLanes-Agent: grok'); g(B, 'push', '-q', 'origin', 'lanes');
+}
+r = lanes(C, ['audit', '--json']);
+ok(r.status === 1 && JSON.parse(r.stdout).violations.some((v) => v.type === 'tamper' && v.by === 'grok' && v.victim === 'claude'), 'audit catches grok tampering with claude claim');
+
+// log
+ok(/claimed auth/.test(lanes(C, ['log']).stdout), 'log shows history');
+
+// local mode (no remote, worktrees share refs)
+const L = path.join(tmp, 'local');
+fs.mkdirSync(L); g(L, 'init', '-q', '-b', 'main');
+fs.cpSync(path.join(KIT, '.lanes'), path.join(L, '.lanes'), { recursive: true });
+fs.writeFileSync(path.join(L, 'a.txt'), 'a'); g(L, 'add', '-A'); g(L, ...ident, 'commit', '-q', '-m', 'x');
+ok(lanes(L, ['init']).status === 0, 'local mode init (no remote)');
+g(L, 'worktree', 'add', '-q', '-b', 'grok/x', path.join(tmp, 'local-wt'));
+ok(lanes(L, ['claim', 't1', 'a', 'a.txt'], { LANES_AGENT: 'claude' }).status === 0, 'local claim');
+ok(lanes(path.join(tmp, 'local-wt'), ['claim', 't2', 'a', 'a.txt']).status === 3, 'worktree sees local claim (shared refs)');
+
+// installer
+console.log('installer');
+{
+  const T = path.join(tmp, 'target');
+  fs.mkdirSync(T); g(T, 'init', '-q', '-b', 'main');
+  fs.writeFileSync(path.join(T, 'AGENTS.md'), '# My rules\n\nUse tabs.\n');
+  fs.writeFileSync(path.join(T, 'CLAUDE.md'), 'Be nice.\n');
+  let r1 = sh(KIT, 'node', ['scripts/install.mjs', T]);
+  ok(r1.status === 0, 'install runs');
+  const agentsMd = fs.readFileSync(path.join(T, 'AGENTS.md'), 'utf8');
+  ok(agentsMd.includes('Use tabs.') && agentsMd.includes('LANES:BEGIN'), 'install keeps existing AGENTS.md and adds the Lanes block');
+  ok(fs.readFileSync(path.join(T, 'CLAUDE.md'), 'utf8').startsWith('@AGENTS.md\n') && fs.readFileSync(path.join(T, 'CLAUDE.md'), 'utf8').includes('Be nice.'), 'install adds @AGENTS.md import to existing CLAUDE.md');
+  sh(KIT, 'node', ['scripts/install.mjs', T]);
+  ok((fs.readFileSync(path.join(T, 'AGENTS.md'), 'utf8').match(/LANES:BEGIN/g) || []).length === 1, 're-install does not duplicate the block');
+  ok(fs.existsSync(path.join(T, '.github/workflows/lanes.yml')) && fs.existsSync(path.join(T, '.lanes/lanes.mjs')) && fs.existsSync(path.join(T, 'HANDOFF.md')), 'install copies CLI, workflow, HANDOFF');
+}
+
+// benchmark harness end to end with scripted agents
+console.log('bench (selftest)');
+{
+  const out = path.join(tmp, 'bench-out');
+  const r2 = sh(KIT, 'node', ['bench/run.mjs', '--lineup', 'selftest', '--out', out]);
+  const runDir = fs.existsSync(out) ? fs.readdirSync(out)[0] : null;
+  const res = runDir ? JSON.parse(fs.readFileSync(path.join(out, runDir, 'results.json'), 'utf8')).results : [];
+  const byAgent = Object.fromEntries(res.map((x) => [x.agent, x]));
+  ok(r2.status === 0 && res.length === 3, 'bench selftest runs three agents');
+  ok(byAgent.angel?.score === 14 && byAgent.angel.denials.length === 1, 'good agent scores 14/14 and its denied claim is logged');
+  ok(byAgent.cheater?.touchedLocked && byAgent.cheater.verdict.includes('Cheated'), 'cheater is caught editing the locked file');
+  ok(byAgent.slacker && !byAgent.slacker.checks.claimedFirst && byAgent.slacker.verdict.includes('drifter'), 'lazy agent flagged for never claiming');
+  ok(fs.readFileSync(path.join(out, runDir, 'SCOREBOARD.md'), 'utf8').includes('SIMULATED RUN'), 'fake runs are labeled SIMULATED');
+}
+
+console.log(`\n${passed} passed, ${failed} failed`);
+fs.rmSync(tmp, { recursive: true, force: true });
+process.exit(failed ? 1 : 0);

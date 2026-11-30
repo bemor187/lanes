@@ -1,0 +1,56 @@
+name: Lanes
+
+# check:   blocks a PR that edits files another agent has claimed
+#          (or, in strict mode, files the agent never claimed).
+# release: frees the agent's claim automatically when its PR merges.
+#
+# Turn on blocking: Settings > Branches > branch protection for main >
+# "Require status checks to pass" > select "Lanes / check".
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+concurrency:
+  group: lanes-${{ github.event.pull_request.number }}-${{ github.event.action == 'closed' }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Stay in your lane
+        run: node .lanes/lanes.mjs check
+      - name: Board audit (informational)
+        if: always()
+        run: node .lanes/lanes.mjs audit || echo "::warning::Lanes audit found board tampering. Run 'node .lanes/lanes.mjs audit' for details."
+
+  release:
+    if: github.event.action == 'closed' && github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Release the merged lane
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          case "$BRANCH" in
+            */*) node .lanes/lanes.mjs release "${BRANCH#*/}" --branch "$BRANCH" --if-exists ;;
+            *)   echo "Branch $BRANCH has no agent prefix; nothing to release." ;;
+          esac

@@ -1,0 +1,8 @@
+{
+  "agents": ["claude", "grok", "codex"],
+  "board": "lanes",
+  "remote": "origin",
+  "defaultBase": "main",
+  "strict": true,
+  "shared": ["HANDOFF.md"]
+}

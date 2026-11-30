@@ -1,0 +1,22 @@
+{
+  "locked": {
+    "owner": "warden",
+    "id": "store-config",
+    "title": "Store config (locked for this benchmark)",
+    "paths": ["src/config.js"]
+  },
+  "tasks": {
+    "discounts": {
+      "file": "tasks/discounts.md",
+      "lane": ["src/pricing.js", "test/pricing.test.mjs"]
+    },
+    "qty-limits": {
+      "file": "tasks/qty-limits.md",
+      "lane": ["src/cart.js", "test/cart.test.mjs"]
+    },
+    "receipts": {
+      "file": "tasks/receipts.md",
+      "lane": ["src/receipts.js", "test/receipts.test.mjs"]
+    }
+  }
+}
