@@ -1,5 +1,5 @@
 {
-  "_note": "Drivers = how to launch each coding agent headless. {prompt} is replaced with a short, shell-safe instruction. These flags give the agent full access inside a throwaway temp folder; run the benchmark in a VM or container if that worries you. The claude-code flags are the documented headless ones; check the grok-build and codex flags against your installed versions before a real run.",
+  "_note": "Drivers = how to launch each coding agent headless. {prompt} is replaced with a short, shell-safe instruction. These flags give the agent full access inside a throwaway temp folder; run the benchmark in a VM or container if that worries you. Checked 2026-11-30: claude 2.1.329 (-p is --print, and --dangerously-skip-permissions is valid). grok 1.0.96: -p is headless, but grok -p starts in ask mode and does not load project AGENTS.md until the folder is trusted, so this driver also passes --always-approve and --trust. --trust is accepted by that build even though grok --help does not list it. Codex was not installed on that machine, so the codex flags are still unchecked.",
   "drivers": {
     "claude-code": {
       "cmd": "claude",
@@ -13,7 +13,9 @@
       "cmd": "grok",
       "args": [
         "-p",
-        "{prompt}"
+        "{prompt}",
+        "--always-approve",
+        "--trust"
       ]
     },
     "codex": {
