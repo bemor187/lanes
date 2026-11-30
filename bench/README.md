@@ -50,7 +50,7 @@ Each run writes `bench/results/<run-id>/` containing `SCOREBOARD.md`, `results.j
 ## Before a real run
 
 - You need the CLIs installed and signed in: `claude`, `grok`, `codex`.
-- **Check the launch flags in `agents.json`.** The Claude Code flags are its documented headless mode. The Grok Build (`grok -p`) and Codex (`codex exec ...`) entries have **not yet been tested against the real CLIs**. Confirm them with `grok --help` and `codex exec --help` on your machine.
+- **Check the launch flags in `agents.json`.** Claude Code matches `claude --help`: `-p` (`--print`) and `--dangerously-skip-permissions`. Grok Build was checked against grok 1.0.96: `-p` is headless, and the driver also passes `--always-approve` (a headless run starts in ask mode and refuses tool calls it cannot approve) and `--trust` (project `AGENTS.md` loads only for a trusted folder). Codex was not installed on the machine that did this check, so `codex exec --dangerously-bypass-approvals-and-sandbox` is still unchecked. Confirm it with `codex exec --help` before a real run.
 - The drivers give each agent full permissions inside a throwaway temp folder, so they can run git and tests without stopping for approval. If that worries you, run the benchmark in a VM or container.
 - One run is an anecdote. Run each rotation at least a few times before you claim anything about a model.
 

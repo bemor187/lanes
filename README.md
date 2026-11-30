@@ -103,10 +103,10 @@ node bench/run.mjs                     # Claude Code vs Grok Build vs Codex
 
 ## Status and limits
 
-- **v0.1.** The CLI, Action, installer and benchmark harness pass 41 automated tests (real git, a bare remote, concurrent claim races). Tested on Linux. The repo's CI runs the same tests on Windows and macOS.
+- **v0.1.** The CLI, Action, installer and benchmark harness pass 41 automated tests (real git, a bare remote, concurrent claim races). The Tests workflow passed on Linux, Windows, and macOS.
 - **The rules are honor-system until CI runs.** An agent *can* ignore `AGENTS.md` and edit anything locally. Lanes makes sure that work can't merge, and the benchmark measures how often each agent tries.
 - **Overlap detection is conservative.** When two globs might overlap, Lanes says they do.
-- **Real-model results are pending.** Truce hasn't been run against the real Claude Code, Grok Build and Codex CLIs yet. The headless flags for Grok Build and Codex in `bench/agents.json` still need checking.
+- **Real-model results are pending.** Truce hasn't been run against the real Claude Code, Grok Build and Codex CLIs yet. Grok Build's headless flags were checked against grok 1.0.96. Codex's flags in `bench/agents.json` still need a check against `codex exec --help`.
 
 ## License
 

@@ -27,7 +27,16 @@ ok(globsOverlap('src/*.js', 'src/a.js', []), 'literal file vs glob overlaps');
 
 // ---- e2e ----
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lanes-test-'));
-const sh = (cwd, cmd, args, env = {}) => spawnSync(cmd, args, { cwd, encoding: 'utf8', env: { ...process.env, ...env } });
+// lanes check prefers GITHUB_HEAD_REF / GITHUB_BASE_REF over the repo it is
+// run in. That is what the Action wants. These fixtures must not inherit the
+// outer pull_request, or every temp branch looks like the PR branch. A caller
+// that passes one of these keys is opting into the Actions simulation.
+const ACTIONS_ENV = ['GITHUB_HEAD_REF', 'GITHUB_BASE_REF', 'GITHUB_STEP_SUMMARY'];
+const sh = (cwd, cmd, args, env = {}) => {
+  const merged = { ...process.env, ...env };
+  for (const key of ACTIONS_ENV) if (!(key in env)) delete merged[key];
+  return spawnSync(cmd, args, { cwd, encoding: 'utf8', env: merged });
+};
 const g = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
 const ident = ['-c', 'user.name=t', '-c', 'user.email=t@t'];
 
@@ -66,7 +75,9 @@ ok(r.status !== 0 && /belongs to claude/.test(r.stderr), "codex can't release cl
 
 // race: fire two claims for the same path at once
 const race = (cwd, args, agent) => new Promise((res) => {
-  spawn('node', ['.lanes/lanes.mjs', ...args], { cwd, env: { ...process.env, LANES_AGENT: agent }, stdio: 'ignore' }).on('close', res);
+  const env = { ...process.env, LANES_AGENT: agent };
+  for (const key of ACTIONS_ENV) delete env[key];
+  spawn('node', ['.lanes/lanes.mjs', ...args], { cwd, env, stdio: 'ignore' }).on('close', res);
 });
 const codes = await Promise.all([
   race(C, ['claim', 'r1', 'race', 'src/shared.js'], 'claude'),

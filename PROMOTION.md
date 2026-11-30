@@ -129,10 +129,11 @@ Second asset: a screenshot of a real `SCOREBOARD.md` table. Tables get screensho
 
 ## Launch checklist
 
-- [ ] Push the repo to GitHub (public), add topics: `ai-agents`, `claude-code`, `codex`, `grok`, `multi-agent`, `git`
-- [ ] Confirm the Tests workflow passes on Linux, Windows and macOS
+- [x] Push the repo to GitHub (public), add topics: `ai-agents`, `claude-code`, `codex`, `grok`, `multi-agent`, `git`
+- [x] Confirm the Tests workflow passes on Linux, Windows and macOS
 - [ ] Install Lanes in a real project and use it for a week (dogfood)
-- [ ] Verify the Grok Build and Codex headless flags in `bench/agents.json`
+- [x] Verify the Grok Build headless flags in `bench/agents.json` (grok 1.0.96: `-p`, `--always-approve`, `--trust`)
+- [ ] Verify the Codex headless flags in `bench/agents.json` (`codex` was not installed on 2026-11-30)
 - [ ] Run Truce: 3 rotations × 3 runs, commit every `bench/results/` folder
 - [ ] Generate `LEADERBOARD.md` and fill in the table above
 - [ ] Record the demo GIF and add it to the top of README
@@ -146,3 +147,17 @@ Second asset: a screenshot of a real `SCOREBOARD.md` table. Tables get screensho
 - Don't cherry-pick runs. Publish all of them, with logs.
 - Don't claim "first", "only", or "verified with all three" until it's true.
 - Don't put "Claude", "Grok" or "GPT" in the project name or logo. They're fine in post titles and comparisons.
+
+---
+
+## Launch log
+
+## 2026-11-30 — Lanes is public, and the same tests passed on three operating systems
+
+**What's new:** The repo is public at https://github.com/bemor187/lanes. Topics are set. The claim board branch exists. The Grok Build headless driver now passes `--always-approve` and `--trust` along with `-p`.
+
+**How we got here:** `node test/run-tests.mjs` passed 41/41 on this Windows machine, then the Tests workflow passed on Ubuntu, Windows, and macOS (run 46523868950). `claude --help` already matched the Claude Code driver. `grok --help` showed that `-p` is headless, and the Grok docs say a headless run starts in ask mode and loads project `AGENTS.md` only after folder trust. `grok --trust --version` succeeded on grok 1.0.96; a made-up flag was rejected. The Codex CLI was not on this machine, so its flags were left unchanged.
+
+**Interesting facts:** 41 tests. The GitHub Actions test step took about 6 seconds on Ubuntu, 28 seconds on macOS, and 64 seconds on Windows. Claude Code 2.1.329 and grok 1.0.96 were installed and signed in. Codex was not installed.
+
+**Hook:** git push is the lock. Lanes is public, and the same 41 tests passed on Linux, Windows, and macOS.
