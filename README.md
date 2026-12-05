@@ -137,7 +137,9 @@ If your private brain already keeps model bindings (`backends` + `bots`, like Hi
 }
 ```
 
-`state` is where `results.jsonl` lives. By default it's `.lanes/state/`, which is kept out of git. Set `commitState: true` to keep the log in your brain repo's history.
+`state` is where `results.jsonl` lives. By default it's `.lanes/state/`, which is kept out of git. Set `commitState: true` to keep the log in your brain repo's history, or `log` to name the log file exactly (`"log": "../hive-brain/logs/router.jsonl"`). Every record has `id`, `ts`, `actor` and `type` (`route.pass`, `route.fail`, `route.limit`, ...), so it fits a brain that validates its logs.
+
+The same settings work as environment variables, so a brain repo doesn't need a `.lanes/` folder of its own: `LANES_ROUTER_BINDINGS`, `LANES_ROUTER_REGISTRY`, `LANES_ROUTER_STATE`, `LANES_ROUTER_LOG`.
 
 ### Play fair
 
@@ -221,7 +223,7 @@ node bench/run.mjs                     # Claude Code vs Grok Build vs Codex
 
 ## Status and limits
 
-- **v0.2.** Claims, the Action, the installer, the benchmark harness and the router pass 60 automated tests (real git, a bare remote, concurrent claim races, simulated rate limits and failover, a real Wake-on-LAN packet on localhost).
+- **v0.2.** Claims, the Action, the installer, the benchmark harness and the router pass 61 automated tests (real git, a bare remote, concurrent claim races, simulated rate limits and failover, a real Wake-on-LAN packet on localhost).
 - **The router is new.** Its tests use scripted commands, not the real Claude Code, Grok Build and Codex CLIs. Each tool words its limit errors its own way, so check `limitPatterns` against what yours actually prints.
 - **`route run` runs one task at a time.** Fanning out is `route pick --n K` plus your own launcher for now. A built-in parallel runner is next on the [roadmap](docs/ROADMAP.md).
 - **The claim rules are honor-system until CI runs.** An agent *can* ignore `AGENTS.md` and edit anything locally. Lanes makes sure that work can't merge, and the benchmark measures how often each agent tries.

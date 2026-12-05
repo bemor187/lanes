@@ -242,6 +242,8 @@ console.log('router');
   const board = JSON.parse(route(['board', '--json']).stdout);
   ok(board.models.find((m) => m.id === 'solo').fail === 1, 'a pass a human reverted counts as a fail');
   ok(board.summary.runs > 0 && board.summary.freeShare !== null, 'board reports how much work ran on free/local models');
+  const rec = fs.readFileSync(path.join(RD, '.lanes/state/results.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  ok(rec.every((x) => x.id && x.actor && /^route\.\w+$/.test(x.type) && /Z$/.test(x.ts)) && new Set(rec.map((x) => x.id)).size === rec.length, 'log records carry unique id, actor, type and a UTC ts');
 
   // bindings from a brain repo, with the registry layered on top
   const brain = path.join(tmp, 'brain.json');

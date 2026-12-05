@@ -487,7 +487,7 @@ function loadRouter() {
   const root = git(['rev-parse', '--show-toplevel'], { allowFail: true }) || process.cwd();
   const cfgFile = path.join(root, '.lanes', 'config.json');
   const cfg = fs.existsSync(cfgFile) ? JSON.parse(fs.readFileSync(cfgFile, 'utf8')) : {};
-  const rc = { registry: '.lanes/models.json', state: '.lanes/state', bindings: null, commitState: false, ...(cfg.router || {}) };
+  const rc = { registry: '.lanes/models.json', state: '.lanes/state', log: null, bindings: null, commitState: false, ...(cfg.router || {}) };
   const abs = (p) => (p ? (path.isAbsolute(p) ? p : path.join(root, p)) : null);
   const reg = { models: {}, tasks: {}, machines: {}, policy: {} };
   const layer = (src) => {
@@ -513,7 +513,9 @@ function loadRouter() {
   fs.mkdirSync(stateDir, { recursive: true });
   const gi = path.join(stateDir, '.gitignore');
   if (!rc.commitState && !fs.existsSync(gi)) fs.writeFileSync(gi, '*\n');
-  return { root, reg, policy, log: path.join(stateDir, 'results.jsonl') };
+  const log = abs(process.env.LANES_ROUTER_LOG || rc.log) || path.join(stateDir, 'results.jsonl');
+  fs.mkdirSync(path.dirname(log), { recursive: true });
+  return { root, reg, policy, log };
 }
 
 function readLog(R) {
@@ -526,8 +528,12 @@ function readLog(R) {
   return outp;
 }
 
+// Records carry id/actor/type so a brain repo with a strict log schema
+// (Hive Brain's logs/<slug>.jsonl) can keep this file as-is.
 function appendLog(R, entry) {
-  fs.appendFileSync(R.log, JSON.stringify({ ts: new Date().toISOString(), ...entry }) + '\n');
+  const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const actor = process.env.LANES_AGENT || 'lanes';
+  fs.appendFileSync(R.log, JSON.stringify({ id, ts: new Date().toISOString(), actor, type: `route.${entry.outcome}`, ...entry }) + '\n');
 }
 
 function modelStats(R, now = Date.now()) {

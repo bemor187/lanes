@@ -36,7 +36,7 @@ Head-to-head content across rival labs gets shared, and a scoreboard gives peopl
 - **Perform or die, from evidence.** Every pass, fail, limit and human revert goes in an append-only log, and scores are rebuilt from it. Models that keep failing go on probation, then get retired. Tested.
 - **"Done" means verified.** A routed task only counts as a pass when your `--verify` command passes.
 - **Wakes sleeping servers.** `lanes route wake` sends a real Wake-on-LAN packet. The test catches it on localhost.
-- **60 automated tests**, run against real git with a bare remote, simulated agent clones, and scripted rate limits.
+- **61 automated tests**, run against real git with a bare remote, simulated agent clones, and scripted rate limits.
 
 ## How it compares (be fair, people will check)
 
