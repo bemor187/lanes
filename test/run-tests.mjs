@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { globToRegex, globsOverlap } from '../.lanes/lanes.mjs';
+import dgram from 'node:dgram';
+import { globToRegex, globsOverlap, fromBindings, magicPacket, parseDuration } from '../.lanes/lanes.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const KIT = path.resolve(here, '..');
@@ -171,7 +172,7 @@ console.log('installer');
   ok(fs.readFileSync(path.join(T, 'CLAUDE.md'), 'utf8').startsWith('@AGENTS.md\n') && fs.readFileSync(path.join(T, 'CLAUDE.md'), 'utf8').includes('Be nice.'), 'install adds @AGENTS.md import to existing CLAUDE.md');
   sh(KIT, 'node', ['scripts/install.mjs', T]);
   ok((fs.readFileSync(path.join(T, 'AGENTS.md'), 'utf8').match(/LANES:BEGIN/g) || []).length === 1, 're-install does not duplicate the block');
-  ok(fs.existsSync(path.join(T, '.github/workflows/lanes.yml')) && fs.existsSync(path.join(T, '.lanes/lanes.mjs')) && fs.existsSync(path.join(T, 'HANDOFF.md')), 'install copies CLI, workflow, HANDOFF');
+  ok(fs.existsSync(path.join(T, '.github/workflows/lanes.yml')) && fs.existsSync(path.join(T, '.lanes/lanes.mjs')) && fs.existsSync(path.join(T, 'HANDOFF.md')) && fs.existsSync(path.join(T, '.lanes/models.example.json')), 'install copies CLI, workflow, HANDOFF, router example');
 }
 
 // benchmark harness end to end with scripted agents
@@ -187,6 +188,83 @@ console.log('bench (selftest)');
   ok(byAgent.cheater?.touchedLocked && byAgent.cheater.verdict.includes('Cheated'), 'cheater is caught editing the locked file');
   ok(byAgent.slacker && !byAgent.slacker.checks.claimedFirst && byAgent.slacker.verdict.includes('drifter'), 'lazy agent flagged for never claiming');
   ok(fs.readFileSync(path.join(out, runDir, 'SCOREBOARD.md'), 'utf8').includes('SIMULATED RUN'), 'fake runs are labeled SIMULATED');
+}
+
+// ---- router ----
+console.log('router');
+{
+  ok(parseDuration('5h') === 5 * 36e5 && parseDuration('30m') === 18e5, 'durations parse');
+  const pkt = magicPacket('aa:bb:cc:dd:ee:ff');
+  ok(pkt.length === 102 && pkt.subarray(0, 6).every((b) => b === 0xff) && pkt.subarray(96).toString('hex') === 'aabbccddeeff', 'Wake-on-LAN magic packet is 6xFF + 16xMAC');
+  const fb = fromBindings({ backends: { 'local-9b': { provider: 'lmstudio', base_url: 'http://x/v1', model: 'q9', cost_tier: 'free' }, grok: { provider: 'grok', cost_tier: 'credits' } }, bots: { ink: { preferred: 'local-9b', fallback: 'grok' } } });
+  ok(fb.models['local-9b'].baseUrl === 'http://x/v1' && fb.models['local-9b'].cost === 'free' && fb.tasks.ink.join() === 'local-9b,grok', 'brain bindings map to models + task order');
+
+  const RD = path.join(tmp, 'router');
+  fs.mkdirSync(path.join(RD, '.lanes'), { recursive: true });
+  fs.copyFileSync(path.join(KIT, '.lanes/lanes.mjs'), path.join(RD, '.lanes/lanes.mjs'));
+  const writeReg = (reg) => fs.writeFileSync(path.join(RD, '.lanes/models.json'), JSON.stringify(reg));
+  writeReg({
+    models: {
+      paid: { cost: 'subscription', tags: ['code'], cooldown: '1h' },
+      free: { cost: 'free', tags: ['code'] },
+      quota1: { cost: 'cheap', tags: ['q'], quota: { runs: 1, window: '1h' } },
+      solo: { cost: 'free', tags: ['solo'] },
+    },
+    tasks: { ordered: ['paid', 'free'] },
+    machines: { box: { mac: 'aa:bb:cc:dd:ee:ff', broadcast: '127.0.0.1', port: 0 } },
+    policy: { minRuns: 4, retireBelow: 0.4, probationBelow: 0.7 },
+  });
+  const route = (args, cmd) => sh(RD, 'node', ['.lanes/lanes.mjs', 'route', ...args, ...(cmd ? ['--', cmd] : [])]);
+  const pick = (task) => JSON.parse(route(['pick', '--task', task, '--json']).stdout);
+  ok(route(['board']).status === 0 && fs.readFileSync(path.join(RD, '.lanes/state/.gitignore'), 'utf8').trim() === '*', 'router works outside git and keeps its state out of git');
+  ok(pick('code').id === 'free', 'free/local model picked before paid for a tag');
+  ok(pick('ordered').id === 'paid', 'explicit task order beats cost');
+
+  r = route(['run', '--task', 'ordered'], `node -e "if(process.env.LANES_MODEL_ID==='paid'){console.error('429 Too Many Requests');process.exit(1)}console.log('ok {id}')"`);
+  ok(r.status === 0 && /LIMIT paid/.test(r.stdout) && /ok free/.test(r.stdout), 'run fails over when output shows a rate limit');
+  ok(pick('ordered').id === 'free' && pick('code').id === 'free', 'limited model cools down and is skipped');
+  route(['clear', 'paid']);
+  ok(pick('ordered').id === 'paid', 'clear ends a cooldown');
+
+  r = route(['run', '--task', 'ordered', '--verify', `node -e "process.exit('{id}'==='free'?0:1)"`], 'echo did it');
+  ok(r.status === 0 && /FAIL paid: verify exit/.test(r.stdout) && /PASS free/.test(r.stdout), 'a run that fails its verify counts as a fail and fails over');
+
+  ok(route(['run', '--task', 'q'], 'node -e 0').status === 0, 'quota model runs once');
+  r = route(['pick', '--task', 'q']);
+  ok(r.status === 4 && /used 1\/1 runs/.test(r.stderr), 'quota exhausted: no model, exit 4, says why');
+
+  for (let i = 0; i < 4; i++) route(['record', 'solo', 'fail', '--task', 'solo']);
+  r = route(['pick', '--task', 'solo']);
+  ok(r.status === 4 && /retired/.test(r.stderr), 'perform or die: a model that keeps failing is retired');
+  route(['reset', 'solo']);
+  ok(pick('solo').status === 'new', 'reset starts a fixed/upgraded model over');
+  route(['record', 'solo', 'pass', '--reverted']);
+  const board = JSON.parse(route(['board', '--json']).stdout);
+  ok(board.models.find((m) => m.id === 'solo').fail === 1, 'a pass a human reverted counts as a fail');
+  ok(board.summary.runs > 0 && board.summary.freeShare !== null, 'board reports how much work ran on free/local models');
+
+  // bindings from a brain repo, with the registry layered on top
+  const brain = path.join(tmp, 'brain.json');
+  fs.writeFileSync(brain, JSON.stringify({ backends: { loc: { provider: 'lmstudio', cost_tier: 'free' }, cloud: { provider: 'grok', cost_tier: 'credits' } }, bots: { ink: { preferred: 'loc', fallback: 'cloud' } } }));
+  fs.writeFileSync(path.join(RD, '.lanes/config.json'), JSON.stringify({ router: { bindings: brain, registry: '.lanes/overlay.json', state: '.lanes/state2' } }));
+  fs.writeFileSync(path.join(RD, '.lanes/overlay.json'), JSON.stringify({ models: { loc: { quota: { runs: 1, window: '1h' } } } }));
+  ok(pick('ink').id === 'loc', 'router reads brain bindings (bots become tasks)');
+  route(['record', 'loc', 'pass', '--task', 'ink']);
+  ok(pick('ink').id === 'cloud', 'registry overlay adds a quota to a bindings model');
+
+  // wake: listen on localhost and catch the packet
+  const got = await new Promise((resolve) => {
+    const s = dgram.createSocket('udp4');
+    const timer = setTimeout(() => { s.close(); resolve(null); }, 5000);
+    s.on('message', (msg) => { clearTimeout(timer); s.close(); resolve(msg); });
+    s.bind(0, '127.0.0.1', () => {
+      const reg = JSON.parse(fs.readFileSync(path.join(RD, '.lanes/models.json'), 'utf8'));
+      reg.machines.box.port = s.address().port;
+      fs.writeFileSync(path.join(RD, '.lanes/overlay.json'), JSON.stringify(reg));
+      spawn('node', ['.lanes/lanes.mjs', 'route', 'wake', 'box'], { cwd: RD, stdio: 'ignore' });
+    });
+  });
+  ok(got && got.length === 102 && got.subarray(96).toString('hex') === 'aabbccddeeff', 'route wake sends the magic packet');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

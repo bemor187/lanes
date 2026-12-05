@@ -7,11 +7,12 @@
 // pushes, so if two agents claim at the same moment, exactly one wins.
 // git push is the mutex. No server.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import dgram from 'node:dgram';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const MAX_RETRIES = 15;
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
@@ -46,7 +47,7 @@ function parseArgs(argv) {
   }
   return { pos, flags };
 }
-const VALUE_FLAGS = new Set(['agent', 'base', 'branch']);
+const VALUE_FLAGS = new Set(['agent', 'base', 'branch', 'task', 'n', 'for', 'until', 'secs', 'verify', 'tries', 'note']);
 
 // ---------- config ----------
 const DEFAULTS = {
@@ -450,6 +451,319 @@ function cmdLog(cfg, flags) {
   return 0;
 }
 
+// ---------- router ----------
+// Picks which model/machine gets a task, fails over when one hits its limit,
+// and keeps score from results so models that keep failing drop out.
+// Everything lives in one append-only log (results.jsonl), so the score is
+// always rebuilt from evidence, never edited by hand.
+
+const COST_RANK = { free: 0, local: 0, cheap: 1, subscription: 2, credits: 3, paid: 4 };
+const DEFAULT_LIMIT_PATTERNS = ['rate.?limit', 'usage limit', 'quota', 'too many requests', '\\b429\\b', 'limit reached', 'out of credits'];
+const POLICY_DEFAULTS = { minRuns: 10, probationBelow: 0.7, retireBelow: 0.5, window: 50, cooldown: '5h' };
+const USABLE = new Set(['new', 'ok', 'probation']);
+
+function parseDuration(s) {
+  const m = String(s).trim().match(/^(\d+(?:\.\d+)?)\s*(s|m|h|d)$/i);
+  if (!m) throw new Error(`Bad duration "${s}". Use a number and a unit, like 30m, 5h or 1d.`);
+  return Number(m[1]) * { s: 1e3, m: 6e4, h: 36e5, d: 864e5 }[m[2].toLowerCase()];
+}
+
+// Hive Brain (or any brain) keeps model bindings as backends + bots.
+// Turn them into Lanes models + tasks so the router can read them as-is.
+function fromBindings(data) {
+  const models = {};
+  for (const [id, b] of Object.entries(data.backends || {})) {
+    models[id] = { provider: b.provider, baseUrl: b.base_url, model: b.model, cost: b.cost_tier, contextBudget: b.context_budget, notes: b.notes, tags: [] };
+  }
+  const tasks = {};
+  for (const [slug, bot] of Object.entries(data.bots || {})) {
+    const fb = Array.isArray(bot.fallback) ? bot.fallback : [bot.fallback];
+    tasks[slug] = [bot.preferred, ...fb].filter(Boolean);
+  }
+  return { models, tasks };
+}
+
+function loadRouter() {
+  const root = git(['rev-parse', '--show-toplevel'], { allowFail: true }) || process.cwd();
+  const cfgFile = path.join(root, '.lanes', 'config.json');
+  const cfg = fs.existsSync(cfgFile) ? JSON.parse(fs.readFileSync(cfgFile, 'utf8')) : {};
+  const rc = { registry: '.lanes/models.json', state: '.lanes/state', bindings: null, commitState: false, ...(cfg.router || {}) };
+  const abs = (p) => (p ? (path.isAbsolute(p) ? p : path.join(root, p)) : null);
+  const reg = { models: {}, tasks: {}, machines: {}, policy: {} };
+  const layer = (src) => {
+    for (const [id, m] of Object.entries(src.models || {})) reg.models[id] = { ...(reg.models[id] || {}), ...m };
+    Object.assign(reg.tasks, src.tasks || {});
+    Object.assign(reg.machines, src.machines || {});
+    Object.assign(reg.policy, src.policy || {});
+  };
+  let found = false;
+  const bindings = abs(process.env.LANES_ROUTER_BINDINGS || rc.bindings);
+  if (bindings) {
+    if (!fs.existsSync(bindings)) throw new Error(`router.bindings points to ${bindings}, which doesn't exist.`);
+    layer(fromBindings(JSON.parse(fs.readFileSync(bindings, 'utf8'))));
+    found = true;
+  }
+  // The registry is layered on top, so it can add quotas, commands and tags
+  // to models that came from the bindings without editing that file.
+  const registry = abs(process.env.LANES_ROUTER_REGISTRY || rc.registry);
+  if (fs.existsSync(registry)) { layer(JSON.parse(fs.readFileSync(registry, 'utf8'))); found = true; }
+  if (!found) throw new Error(`No models to route to. Copy .lanes/models.example.json to ${rc.registry}, or set "router": {"bindings": "<path>"} in .lanes/config.json.`);
+  const policy = { ...POLICY_DEFAULTS, ...reg.policy, ...(rc.policy || {}) };
+  const stateDir = abs(process.env.LANES_ROUTER_STATE || rc.state);
+  fs.mkdirSync(stateDir, { recursive: true });
+  const gi = path.join(stateDir, '.gitignore');
+  if (!rc.commitState && !fs.existsSync(gi)) fs.writeFileSync(gi, '*\n');
+  return { root, reg, policy, log: path.join(stateDir, 'results.jsonl') };
+}
+
+function readLog(R) {
+  if (!fs.existsSync(R.log)) return [];
+  const outp = [];
+  for (const line of fs.readFileSync(R.log, 'utf8').split('\n')) {
+    if (!line.trim()) continue;
+    try { outp.push(JSON.parse(line)); } catch { /* skip a torn line */ }
+  }
+  return outp;
+}
+
+function appendLog(R, entry) {
+  fs.appendFileSync(R.log, JSON.stringify({ ts: new Date().toISOString(), ...entry }) + '\n');
+}
+
+function modelStats(R, now = Date.now()) {
+  const stats = {};
+  for (const id of Object.keys(R.reg.models)) stats[id] = { id, runs: [], limitedUntil: 0 };
+  for (const e of readLog(R)) {
+    const s = stats[e.model];
+    if (!s) continue;
+    if (e.outcome === 'limit') s.limitedUntil = Math.max(s.limitedUntil, Date.parse(e.until) || 0);
+    else if (e.outcome === 'clear') s.limitedUntil = 0;
+    else if (e.outcome === 'reset') { s.runs = []; s.limitedUntil = 0; }
+    else if (e.outcome === 'pass' || e.outcome === 'fail') s.runs.push(e);
+  }
+  const P = R.policy;
+  for (const s of Object.values(stats)) {
+    const m = R.reg.models[s.id];
+    const last = s.runs.slice(-P.window);
+    s.pass = last.filter((e) => e.outcome === 'pass').length;
+    s.fail = last.length - s.pass;
+    s.total = s.runs.length;
+    s.score = (s.pass + 1) / (last.length + 2); // smoothed: a new model starts at 0.5, not 0 or 1
+    s.lastHour = s.runs.filter((e) => Date.parse(e.ts) >= now - 36e5).length;
+    s.quota = null;
+    if (m.quota && m.quota.runs && m.quota.window) {
+      const since = now - parseDuration(m.quota.window);
+      s.quota = { used: s.runs.filter((e) => Date.parse(e.ts) >= since).length, max: m.quota.runs, window: m.quota.window };
+    }
+    const judged = last.length >= P.minRuns && !m.pinned;
+    if (m.enabled === false) s.status = 'disabled';
+    else if (judged && s.score < P.retireBelow) s.status = 'retired';
+    else if (s.limitedUntil > now) s.status = 'cooldown';
+    else if (s.quota && s.quota.used >= s.quota.max) s.status = 'quota';
+    else if (judged && s.score < P.probationBelow) s.status = 'probation';
+    else s.status = last.length < P.minRuns ? 'new' : 'ok';
+  }
+  return stats;
+}
+
+function rankModels(R, task, { exclude = new Set(), now } = {}) {
+  const stats = modelStats(R, now);
+  const order = task ? R.reg.tasks[task] : null;
+  let ids = Object.keys(R.reg.models);
+  if (order) ids = order.filter((id) => R.reg.models[id]);
+  else if (task) ids = ids.filter((id) => { const t = R.reg.models[id].tags || []; return t.includes(task) || t.includes('*'); });
+  const cand = ids.filter((id) => !exclude.has(id)).map((id) => ({ id, m: R.reg.models[id], s: stats[id], pos: order ? order.indexOf(id) : 0 }));
+  const statusRank = (c) => (c.s.status === 'probation' ? 1 : 0);
+  const costRank = (c) => COST_RANK[c.m.cost] ?? 2;
+  const usable = cand.filter((c) => USABLE.has(c.s.status)).sort((a, b) =>
+    statusRank(a) - statusRank(b) // performers before models on probation
+    || a.pos - b.pos              // an explicit task order is a human decision
+    || costRank(a) - costRank(b)  // free/local before paid, to stretch usage
+    || b.s.score - a.s.score      // then the best record
+    || a.s.lastHour - b.s.lastHour); // then spread load
+  return { usable, blocked: cand.filter((c) => !USABLE.has(c.s.status)) };
+}
+
+function describeModel(c) {
+  const { id, m, s } = c;
+  return { id, status: s.status, score: Number(s.score.toFixed(2)), pass: s.pass, fail: s.fail, provider: m.provider || null, machine: m.machine || null, model: m.model || null, baseUrl: m.baseUrl || null, cmd: m.cmd || null, cost: m.cost || null };
+}
+
+function whyBlocked(c) {
+  if (c.s.status === 'cooldown') return `${c.id}: cooling down until ${new Date(c.s.limitedUntil).toISOString()}`;
+  if (c.s.status === 'quota') return `${c.id}: used ${c.s.quota.used}/${c.s.quota.max} runs in the last ${c.s.quota.window}`;
+  if (c.s.status === 'retired') return `${c.id}: retired (score ${c.s.score.toFixed(2)}). Fix or replace it, then "lanes route reset ${c.id}"`;
+  return `${c.id}: ${c.s.status}`;
+}
+
+function noModel(task, blocked) {
+  const lines = blocked.map((c) => '  ' + whyBlocked(c));
+  const err = new Error(`No model available${task ? ` for task "${task}"` : ''}.${lines.length ? '\n' + lines.join('\n') : ' Nothing in the registry matches it.'}`);
+  err.code = 'NOMODEL';
+  return err;
+}
+
+function fill(template, info) {
+  return template.replace(/\{(id|model|baseUrl|provider|cmd|machine)\}/g, (_, k) => (info[k] ?? ''));
+}
+
+function modelEnv(info, task) {
+  return {
+    LANES_MODEL_ID: info.id, LANES_MODEL: info.model || '', LANES_BASE_URL: info.baseUrl || '',
+    LANES_PROVIDER: info.provider || '', LANES_MACHINE: info.machine || '', LANES_CMD: info.cmd || '', LANES_TASK: task || '',
+  };
+}
+
+function cmdRoutePick(R, flags) {
+  const task = flags.task || null;
+  const n = Math.max(1, Number(flags.n) || 1);
+  const { usable, blocked } = rankModels(R, task);
+  if (!usable.length) throw noModel(task, blocked);
+  const picks = usable.slice(0, n).map(describeModel);
+  if (flags.json) { out(JSON.stringify(n === 1 && !flags.all ? picks[0] : picks, null, 2)); return 0; }
+  for (const p of picks) out(`${p.id}  (${p.status}, score ${p.score}, ${p.cost || 'cost?'}${p.machine ? `, on ${p.machine}` : ''})`);
+  return 0;
+}
+
+function cmdRouteRun(R, flags, command) {
+  if (!command.length) throw new Error('Usage: lanes route run --task <task> [--verify "<cmd>"] [--tries 3] -- <command with {model} {baseUrl} {cmd} ...>');
+  const task = flags.task || null;
+  const tries = Math.max(1, Number(flags.tries) || 3);
+  const template = command.length === 1 ? command[0] : command.map((a) => (/[\s"'$`]/.test(a) ? `'${a.replace(/'/g, `'\\''`)}'` : a)).join(' ');
+  const tried = new Set();
+  let lastCode = 4;
+  for (let attempt = 1; attempt <= tries; attempt++) {
+    const { usable, blocked } = rankModels(R, task, { exclude: tried });
+    if (!usable.length) {
+      if (attempt === 1) throw noModel(task, blocked);
+      out(`lanes route: no more models to fail over to after ${tried.size} tried.`);
+      break;
+    }
+    const c = usable[0];
+    const info = describeModel(c);
+    tried.add(c.id);
+    const env = { ...process.env, ...modelEnv(info, task) };
+    out(`→ ${c.id} (${info.status}, score ${info.score})${attempt > 1 ? ` [failover ${attempt - 1}]` : ''}`);
+    const t0 = Date.now();
+    const r = spawnSync(fill(template, info), { shell: true, encoding: 'utf8', env, maxBuffer: 256 * 1024 * 1024, stdio: ['inherit', 'pipe', 'pipe'] });
+    if (r.stdout) process.stdout.write(r.stdout);
+    if (r.stderr) process.stderr.write(r.stderr);
+    const code = r.status ?? 1;
+    const secs = Math.round((Date.now() - t0) / 100) / 10;
+    if (code !== 0) {
+      const patterns = c.m.limitPatterns || DEFAULT_LIMIT_PATTERNS;
+      const text = `${r.stdout || ''}\n${r.stderr || ''}`;
+      if (patterns.some((p) => new RegExp(p, 'i').test(text))) {
+        const until = new Date(Date.now() + parseDuration(c.m.cooldown || R.policy.cooldown)).toISOString();
+        appendLog(R, { model: c.id, task, outcome: 'limit', until, note: 'detected in output' });
+        out(`LIMIT ${c.id}: cooling down until ${until}. Failing over.`);
+        lastCode = code;
+        continue;
+      }
+    }
+    let pass = code === 0;
+    let note = pass ? null : `exit ${code}`;
+    if (pass && flags.verify) {
+      const v = spawnSync(fill(String(flags.verify), info), { shell: true, env, stdio: 'inherit' });
+      pass = v.status === 0;
+      if (!pass) note = `verify exit ${v.status}`;
+    }
+    appendLog(R, { model: c.id, task, outcome: pass ? 'pass' : 'fail', secs, ...(note ? { note } : {}) });
+    if (pass) { out(`PASS ${c.id} in ${secs}s`); return 0; }
+    out(`FAIL ${c.id}: ${note}.${flags['no-failover'] ? '' : ' Trying the next model.'}`);
+    lastCode = code || 1;
+    if (flags['no-failover']) break;
+  }
+  return lastCode || 1;
+}
+
+function requireModel(R, id) {
+  if (!id) throw new Error('Name a model id (see "lanes route board").');
+  if (!R.reg.models[id]) throw new Error(`Unknown model "${id}". Known: ${Object.keys(R.reg.models).join(', ')}`);
+}
+
+function cmdRouteRecord(R, pos, flags) {
+  const [id, outcome] = pos;
+  requireModel(R, id);
+  if (!['pass', 'fail'].includes(outcome)) throw new Error('Usage: lanes route record <model> pass|fail [--task t] [--secs n] [--reverted] [--note "..."]');
+  const final = flags.reverted ? 'fail' : outcome;
+  const note = flags.reverted ? ['reverted by a human', flags.note].filter((x) => typeof x === 'string').join('; ') : flags.note;
+  appendLog(R, { model: id, task: flags.task || null, outcome: final, ...(flags.secs ? { secs: Number(flags.secs) } : {}), ...(typeof note === 'string' ? { note } : {}) });
+  out(`Recorded ${final} for ${id}.`);
+  return 0;
+}
+
+function cmdRouteLimit(R, pos, flags) {
+  requireModel(R, pos[0]);
+  const m = R.reg.models[pos[0]];
+  const until = flags.until ? new Date(flags.until) : new Date(Date.now() + parseDuration(flags.for || m.cooldown || R.policy.cooldown));
+  if (Number.isNaN(until.getTime())) throw new Error(`Bad --until "${flags.until}". Use an ISO time like 2026-12-05T18:00:00Z.`);
+  appendLog(R, { model: pos[0], outcome: 'limit', until: until.toISOString(), note: typeof flags.note === 'string' ? flags.note : 'marked by hand' });
+  out(`${pos[0]} is cooling down until ${until.toISOString()}.`);
+  return 0;
+}
+
+function cmdRouteBoard(R, flags) {
+  const stats = modelStats(R);
+  const rows = Object.keys(R.reg.models).map((id) => describeModel({ id, m: R.reg.models[id], s: stats[id] }));
+  const runs = Object.values(stats).flatMap((s) => s.runs);
+  const freeRuns = runs.filter((e) => (COST_RANK[R.reg.models[e.model]?.cost] ?? 2) === 0).length;
+  const summary = { runs: runs.length, freeShare: runs.length ? Number((freeRuns / runs.length).toFixed(2)) : null, statuses: {} };
+  for (const r of rows) summary.statuses[r.status] = (summary.statuses[r.status] || 0) + 1;
+  if (flags.json) { out(JSON.stringify({ summary, models: rows.map((r) => ({ ...r, quota: stats[r.id].quota, limitedUntil: stats[r.id].limitedUntil ? new Date(stats[r.id].limitedUntil).toISOString() : null })) }, null, 2)); return 0; }
+  out(`Runs logged: ${summary.runs}${summary.freeShare !== null ? ` · on free/local models: ${Math.round(summary.freeShare * 100)}%` : ''}`);
+  out(`${'MODEL'.padEnd(18)} ${'STATUS'.padEnd(10)} SCORE  PASS/FAIL  ${'QUOTA'.padEnd(10)} COST`);
+  for (const r of rows) {
+    const q = stats[r.id].quota;
+    out(`${r.id.padEnd(18)} ${r.status.padEnd(10)} ${r.score.toFixed(2).padEnd(6)} ${`${r.pass}/${r.fail}`.padEnd(10)} ${(q ? `${q.used}/${q.max}` : '-').padEnd(10)} ${r.cost || '-'}`);
+  }
+  return 0;
+}
+
+function magicPacket(mac) {
+  const hex = String(mac).replace(/[^0-9a-f]/gi, '');
+  if (hex.length !== 12) throw new Error(`Bad MAC address "${mac}". Use the form aa:bb:cc:dd:ee:ff.`);
+  const macBuf = Buffer.from(hex, 'hex');
+  return Buffer.concat([Buffer.alloc(6, 0xff), ...Array(16).fill(macBuf)]);
+}
+
+function cmdRouteWake(R, pos) {
+  const name = pos[0];
+  const mach = R.reg.machines[name];
+  if (!mach || !mach.mac) throw new Error(`No machine "${name || ''}" with a "mac" in the registry's "machines".`);
+  const packet = magicPacket(mach.mac);
+  const host = mach.broadcast || '255.255.255.255';
+  const port = mach.port || 9;
+  return new Promise((resolve, reject) => {
+    const sock = dgram.createSocket('udp4');
+    sock.once('error', (e) => { sock.close(); reject(e); });
+    sock.bind(() => {
+      sock.setBroadcast(true);
+      sock.send(packet, port, host, (e) => {
+        sock.close();
+        if (e) return reject(e);
+        out(`Sent Wake-on-LAN to ${name} (${mach.mac}) via ${host}:${port}. Give it a minute to boot.`);
+        resolve(0);
+      });
+    });
+  });
+}
+
+function cmdRoute(sub, pos, flags, command) {
+  const R = loadRouter();
+  switch (sub) {
+    case 'pick': return cmdRoutePick(R, flags);
+    case 'run': return cmdRouteRun(R, flags, command);
+    case 'record': return cmdRouteRecord(R, pos, flags);
+    case 'limit': return cmdRouteLimit(R, pos, flags);
+    case 'clear': requireModel(R, pos[0]); appendLog(R, { model: pos[0], outcome: 'clear' }); out(`${pos[0]}: cooldown cleared.`); return 0;
+    case 'reset': requireModel(R, pos[0]); appendLog(R, { model: pos[0], outcome: 'reset', note: typeof flags.note === 'string' ? flags.note : null }); out(`${pos[0]}: score history reset (fixed or upgraded). It starts over as new.`); return 0;
+    case 'board': case undefined: return cmdRouteBoard(R, flags);
+    case 'wake': return cmdRouteWake(R, pos);
+    default: throw new Error(`Unknown route command "${sub}". Try: pick, run, record, limit, clear, reset, board, wake.`);
+  }
+}
+
 const HELP = `Lanes ${VERSION}: rival AIs, one repo, a ceasefire.
 
 Usage: node .lanes/lanes.mjs <command> [args] [--agent <name>]
@@ -463,16 +777,32 @@ Usage: node .lanes/lanes.mjs <command> [args] [--agent <name>]
   log [--json]                          full claim/release history
   whoami                                which agent Lanes thinks you are
 
+Router (pick a model, fail over at limits, keep score):
+  route board [--json]                  every model: status, score, quota, cost
+  route pick --task <t> [--n K] [--json]   best available model(s) for a task
+  route run --task <t> [--verify "<cmd>"] [--tries 3] -- <command>
+                                        run on the best model; on a limit or failure,
+                                        try the next one. {model} {baseUrl} {cmd} {id}
+                                        {provider} {machine} are filled in
+  route record <model> pass|fail [--task t] [--reverted]   log a result from outside
+  route limit <model> [--for 5h | --until <iso>]           mark a model rate-limited
+  route clear <model> | reset <model>   end a cooldown | start a fixed model over
+  route wake <machine>                  send Wake-on-LAN to a machine in the registry
+
 Agent identity: --agent > LANES_AGENT env > branch prefix (claude/..., grok/..., codex/...).
 `;
 
 function out(s) { process.stdout.write(s + '\n'); }
 
 function main() {
-  const [cmd, ...rest] = process.argv.slice(2);
+  const [cmd, ...all] = process.argv.slice(2);
+  const dd = all.indexOf('--');
+  const rest = dd < 0 ? all : all.slice(0, dd);
+  const command = dd < 0 ? [] : all.slice(dd + 1);
   const { pos, flags } = parseArgs(rest);
   if (!cmd || cmd === 'help' || flags.help) { out(HELP); return 0; }
   if (cmd === 'version' || cmd === '--version') { out(VERSION); return 0; }
+  if (cmd === 'route') return cmdRoute(pos[0], pos.slice(1), flags, command); // works outside git too
   const cfg = loadConfig();
   switch (cmd) {
     case 'init': return cmdInit(cfg);
@@ -487,9 +817,16 @@ function main() {
   }
 }
 
-export { globToRegex, globsOverlap, matches, runCheck, runAudit };
+export { globToRegex, globsOverlap, matches, runCheck, runAudit, fromBindings, magicPacket, parseDuration };
 
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('lanes.mjs')) {
-  try { process.exitCode = main(); }
-  catch (e) { process.stderr.write((e.code === 'DENIED' ? '' : 'lanes: ') + e.message + '\n'); process.exitCode = e.code === 'DENIED' ? 3 : 1; }
+  const fail = (e) => {
+    process.stderr.write((e.code === 'DENIED' ? '' : 'lanes: ') + e.message + '\n');
+    process.exitCode = e.code === 'DENIED' ? 3 : e.code === 'NOMODEL' ? 4 : 1;
+  };
+  try {
+    const r = main();
+    if (r && typeof r.then === 'function') r.then((c) => { process.exitCode = c; }, fail);
+    else process.exitCode = r;
+  } catch (e) { fail(e); }
 }
