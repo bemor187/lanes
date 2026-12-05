@@ -1,0 +1,27 @@
+{
+  "job": "caption",
+  "runs": 3,
+  "max_tokens": 200,
+  "temperature": 0.7,
+  "system": "Write one Instagram caption: one line of text, then 5 to 10 hashtags. No emojis in hashtags. Under 300 characters total.",
+  "cases": [
+    {
+      "id": "alien",
+      "prompt": "Clip: the grey alien character dances on a rooftop at night to a bass drop.",
+      "checks": [
+        { "type": "max_chars", "value": 300 },
+        { "type": "hashtag_count", "min": 5, "max": 10 },
+        { "type": "contains_any", "values": ["alien", "Alien"] }
+      ]
+    },
+    {
+      "id": "robot-arm",
+      "prompt": "Clip: a 3D-printed robot arm picks up a red cube using a Pi 5 camera.",
+      "checks": [
+        { "type": "max_chars", "value": 300 },
+        { "type": "hashtag_count", "min": 5, "max": 10 },
+        { "type": "contains_any", "values": ["robot", "arm", "Robot"] }
+      ]
+    }
+  ]
+}

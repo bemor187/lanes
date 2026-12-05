@@ -1,0 +1,27 @@
+{
+  "job": "summarize",
+  "runs": 3,
+  "max_tokens": 120,
+  "temperature": 0.2,
+  "system": "Summarize in at most 2 sentences. Keep names, numbers and hosts exactly.",
+  "cases": [
+    {
+      "id": "health",
+      "prompt": "Health check 2026-11-23: web and overseer offline since 15:30, likely shared power. insta offline since the evening before. clapper Pixel dropped out of ADB because USB switched to MIDI. Under-voltage on every reachable Pi.",
+      "checks": [
+        { "type": "max_words", "value": 60 },
+        { "type": "contains_all", "values": ["web", "overseer", "clapper"] },
+        { "type": "contains_any", "values": ["power", "voltage"] }
+      ]
+    },
+    {
+      "id": "decision",
+      "prompt": "Brian decided TikTok and Instagram stay on the Playwright browser lanes and Postiz is dropped, because self-hosted Postiz needs registered developer apps and platform review. The Postiz Pi becomes a spare.",
+      "checks": [
+        { "type": "max_words", "value": 50 },
+        { "type": "contains_all", "values": ["Postiz", "Playwright"] },
+        { "type": "not_contains", "values": ["I think", "As an AI"] }
+      ]
+    }
+  ]
+}

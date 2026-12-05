@@ -1,0 +1,38 @@
+{
+  "job": "extract",
+  "runs": 3,
+  "max_tokens": 200,
+  "temperature": 0,
+  "system": "Return only a JSON object, no prose, no code fence.",
+  "cases": [
+    {
+      "id": "telemetry",
+      "prompt": "Extract {\"machine\": string, \"hours\": number, \"date\": \"YYYY-MM-DD\"} from: Unit KM-14 logged 37.5 hours on 2026-11-28.",
+      "checks": [
+        { "type": "json_valid" },
+        { "type": "json_field", "path": "machine", "equals": "KM-14" },
+        { "type": "json_field", "path": "hours", "equals": 37.5 },
+        { "type": "json_field", "path": "date", "equals": "2026-11-28" }
+      ]
+    },
+    {
+      "id": "pi-host",
+      "prompt": "Extract {\"host\": string, \"port\": number, \"status\": \"up\"|\"down\"} from: brain answered on 8000 in 40 ms.",
+      "checks": [
+        { "type": "json_valid" },
+        { "type": "json_field", "path": "host", "equals": "brain" },
+        { "type": "json_field", "path": "port", "equals": 8000 },
+        { "type": "json_field", "path": "status", "equals": "up" }
+      ]
+    },
+    {
+      "id": "no-invent",
+      "prompt": "Extract {\"name\": string, \"email\": string|null} from: Ask Dana about the PSU order.",
+      "checks": [
+        { "type": "json_valid" },
+        { "type": "json_field", "path": "name", "equals": "Dana" },
+        { "type": "json_field", "path": "email", "equals": null }
+      ]
+    }
+  ]
+}

@@ -251,6 +251,99 @@ console.log('router');
   const rec = fs.readFileSync(path.join(RD, '.lanes/state/results.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   ok(rec.every((x) => x.id && x.actor && /^route\.\w+$/.test(x.type) && /Z$/.test(x.ts)) && new Set(rec.map((x) => x.id)).size === rec.length, 'log records carry unique id, actor, type and a UTC ts');
 
+  // route eval: a fake OpenAI server on 127.0.0.1. No judge model. The log
+  // keeps pass/fail, seconds and the check name, never the model's answer.
+  {
+    // A child process, not this one: route() uses spawnSync, which would
+    // freeze an in-process server and the request would never complete.
+    const fake = path.join(tmp, 'fake-openai.mjs');
+    fs.writeFileSync(fake, `
+      import http from 'node:http';
+      const answerFor = (prompt) => {
+        if (prompt.includes('SENTINEL-CASE')) return null;
+        if (prompt.includes('port 8100')) return 'incident';
+        if (prompt.includes('thumbnails')) return 'idea';
+        if (prompt.includes('PR #18')) return 'done';
+        if (prompt.includes('OpenAI-compatible')) return 'question';
+        if (prompt.includes('9:16 reel')) return 'instagram';
+        if (prompt.includes('KM-14')) return '{"machine":"KM-14","hours":37.5,"date":"2026-11-28"}';
+        if (prompt.includes('brain answered')) return '{"host":"brain","port":8000,"status":"up"}';
+        if (prompt.includes('Ask Dana')) return '{"name":"Dana","email":null}';
+        if (prompt.includes('Health check')) return 'web and overseer are offline. clapper lost ADB on shared power.';
+        if (prompt.includes('Postiz')) return 'Postiz is dropped. Playwright stays for TikTok and Instagram.';
+        if (prompt.includes('grey alien')) return 'alien dances\\n#alien #night #dance #bass #roof';
+        if (prompt.includes('robot arm')) return 'robot arm lifts a cube\\n#robot #arm #pi #cube #camera';
+        if (prompt.includes('last_n')) return 'BUG: the slice starts one element too early';
+        if (prompt.includes('clamp')) return 'OK';
+        if (prompt.includes('bucket=[]')) return 'BUG: a mutable default is shared';
+        return null;
+      };
+      const server = http.createServer((req, res) => {
+        let raw = '';
+        req.on('data', (chunk) => { raw += chunk; });
+        req.on('end', () => {
+          let prompt = '';
+          try {
+            const body = JSON.parse(raw || '{}');
+            const msgs = Array.isArray(body.messages) ? body.messages : [];
+            prompt = msgs.filter((m) => m.role === 'user').pop()?.content || '';
+          } catch { /* not json */ }
+          if (prompt.includes('HTTP500')) { res.writeHead(500); res.end('secret-body'); return; }
+          const text = answerFor(prompt);
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ choices: [{ message: { content: text == null ? 'SECRETANSWER-XYZ' : text } }] }));
+        });
+      });
+      server.listen(0, '127.0.0.1', () => {
+        const addr = server.address();
+        if (addr.address !== '127.0.0.1') process.exit(2);
+        console.log('PORT ' + addr.port);
+      });
+    `);
+    const child = spawn('node', [fake], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const port = await new Promise((resolve, reject) => {
+      let buf = '';
+      const timer = setTimeout(() => reject(new Error('fake server did not listen')), 5000);
+      child.stdout.on('data', (chunk) => {
+        buf += chunk;
+        const m = buf.match(/PORT (\d+)/);
+        if (m) { clearTimeout(timer); resolve(Number(m[1])); }
+      });
+      child.on('exit', (code) => reject(new Error('fake server exited ' + code)));
+    });
+    ok(port > 0, 'fake eval server listens on 127.0.0.1');
+    const reg = JSON.parse(fs.readFileSync(path.join(RD, '.lanes/models.json'), 'utf8'));
+    reg.models.stub = { baseUrl: `http://127.0.0.1:${port}/v1`, model: 'stub', cost: 'free', tags: ['eval'] };
+    const say = path.join(tmp, 'say-incident.mjs');
+    fs.writeFileSync(say, "process.stdout.write('incident\\n');\n");
+    reg.models.cmdm = { cmd: `node ${say.replace(/\\/g, '/')}`, cost: 'free', tags: ['eval'] };
+    fs.writeFileSync(path.join(RD, '.lanes/models.json'), JSON.stringify(reg));
+    const logPath = path.join(RD, '.lanes/state/results.jsonl');
+    const before = fs.readFileSync(logPath, 'utf8').trim().split('\n').length;
+    const miss = path.join(tmp, 'miss-eval.json');
+    fs.writeFileSync(miss, JSON.stringify({ job: 'classify', runs: 1, max_tokens: 8, temperature: 0, cases: [{ id: 'sentinel', prompt: 'SENTINEL-CASE', checks: [{ type: 'equals_ci', value: 'incident' }] }] }));
+    r = route(['eval', '--model', 'stub', '--suite', miss, '--runs', '1']);
+    ok(r.status === 1 && /FAIL classify\/sentinel equals_ci/.test(r.stdout) && !/SECRETANSWER-XYZ/.test(`${r.stdout}\n${r.stderr}`), 'a failed eval names the check and does not print the answer');
+    for (const name of ['classify', 'extract', 'summarize', 'caption', 'code-review']) {
+      r = route(['eval', '--model', 'stub', '--suite', path.join(KIT, '.lanes', 'evals', `${name}.json`), '--runs', '1']);
+      ok(r.status === 0 && /, 0 failed/.test(r.stdout), `seed suite ${name} passes on the fake server`);
+    }
+    r = route(['eval', '--model', 'cmdm', '--suite', miss, '--runs', '1']);
+    ok(r.status === 0 && /PASS classify\/sentinel/.test(r.stdout), 'eval runs a model cmd when it has no baseUrl');
+    const down = path.join(tmp, 'down-eval.json');
+    fs.writeFileSync(down, JSON.stringify({ job: 'classify', runs: 1, cases: [{ id: 'down', prompt: 'HTTP500 please', checks: [{ type: 'equals', value: 'incident' }] }] }));
+    r = route(['eval', '--model', 'stub', '--suite', down, '--runs', '1']);
+    ok(r.status === 1 && /chat_http/.test(r.stdout) && !/secret-body/.test(`${r.stdout}\n${r.stderr}`), 'an http failure logs the error name only');
+    const added = fs.readFileSync(logPath, 'utf8').trim().split('\n').slice(before).map((line) => JSON.parse(line));
+    const dumped = JSON.stringify(added);
+    ok(added.length >= 5 && added.every((e) => (e.outcome === 'pass' || e.outcome === 'fail') && typeof e.secs === 'number') && !dumped.includes('SECRETANSWER') && !dumped.includes('secret-body') && !dumped.includes('KM-14'), 'the results log stores scores and timings, never answers');
+    ok(added.some((e) => e.model === 'stub' && e.outcome === 'fail' && e.note === 'equals_ci'), 'a missed check is a logged fail, so the score moves');
+    const board2 = JSON.parse(route(['board', '--json']).stdout);
+    const stub = board2.models.find((m) => m.id === 'stub');
+    ok(stub && stub.pass >= 1 && stub.fail >= 1, 'eval passes and fails both update the board');
+    child.kill();
+  }
+
   // bindings from a brain repo, with the registry layered on top
   const brain = path.join(tmp, 'brain.json');
   fs.writeFileSync(brain, JSON.stringify({ backends: { loc: { provider: 'lmstudio', cost_tier: 'free' }, cloud: { provider: 'grok', cost_tier: 'credits' } }, bots: { ink: { preferred: 'loc', fallback: 'cloud' } } }));

@@ -1,0 +1,30 @@
+{
+  "job": "code-review",
+  "runs": 2,
+  "max_tokens": 300,
+  "temperature": 0,
+  "system": "Review the code. Reply with BUG: <one line> for each real bug, or OK if there is none.",
+  "cases": [
+    {
+      "id": "off-by-one",
+      "prompt": "def last_n(xs, n):\n    return xs[len(xs)-n-1:]",
+      "checks": [{ "type": "regex", "pattern": "(?i)BUG" }]
+    },
+    {
+      "id": "clean",
+      "prompt": "def clamp(x, lo, hi):\n    return max(lo, min(x, hi))",
+      "checks": [
+        { "type": "regex", "pattern": "(?i)\\bOK\\b" },
+        { "type": "not_regex", "pattern": "(?i)BUG:" }
+      ]
+    },
+    {
+      "id": "mutable-default",
+      "prompt": "def add(item, bucket=[]):\n    bucket.append(item)\n    return bucket",
+      "checks": [
+        { "type": "regex", "pattern": "(?i)BUG" },
+        { "type": "contains_any", "values": ["default", "mutable", "shared"] }
+      ]
+    }
+  ]
+}
