@@ -47,7 +47,7 @@ function parseArgs(argv) {
   }
   return { pos, flags };
 }
-const VALUE_FLAGS = new Set(['agent', 'base', 'branch', 'task', 'n', 'for', 'until', 'secs', 'verify', 'tries', 'note']);
+const VALUE_FLAGS = new Set(['agent', 'base', 'branch', 'task', 'n', 'for', 'until', 'secs', 'verify', 'tries', 'note', 'model', 'suite', 'runs']);
 
 // ---------- config ----------
 const DEFAULTS = {
@@ -759,6 +759,173 @@ function cmdRouteWake(R, pos) {
   });
 }
 
+function suitePaths(R, which) {
+  const dir = path.join(R.root, '.lanes', 'evals');
+  if (!which) {
+    if (!fs.existsSync(dir)) throw new Error(`No suites in ${dir}.`);
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => path.join(dir, f));
+    if (!files.length) throw new Error(`No suites in ${dir}.`);
+    return files;
+  }
+  if (fs.existsSync(which)) return [path.resolve(which)];
+  const named = path.join(dir, String(which).endsWith('.json') ? which : `${which}.json`);
+  if (fs.existsSync(named)) return [named];
+  throw new Error(`No suite "${which}".`);
+}
+
+function compileCheckReg(pattern) {
+  let src = String(pattern);
+  let flags = '';
+  const inline = src.match(/^\(\?([a-z]+)\)/i);
+  if (inline) { flags = inline[1]; src = src.slice(inline[0].length); }
+  return new RegExp(src, flags);
+}
+
+function jsonFromAnswer(text) {
+  const t = String(text).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  try { return JSON.parse(t); } catch { /* the model may wrap the object in a sentence */ }
+  const i = t.indexOf('{');
+  const j = t.lastIndexOf('}');
+  if (i >= 0 && j > i) return JSON.parse(t.slice(i, j + 1));
+  const err = new Error('bad_json');
+  err.name = 'bad_json';
+  throw err;
+}
+
+function fieldAt(obj, dotted) {
+  let cur = obj;
+  for (const part of String(dotted).split('.')) {
+    if (cur == null || typeof cur !== 'object') return undefined;
+    cur = cur[part];
+  }
+  return cur;
+}
+
+function checkOne(text, check) {
+  const values = check.values || (check.value !== undefined ? [check.value] : []);
+  const body = String(text);
+  switch (check.type) {
+    case 'equals': return body.trim() === String(check.value);
+    case 'equals_ci': return body.trim().toLowerCase() === String(check.value).toLowerCase();
+    case 'contains':
+    case 'contains_all': return values.every((v) => body.includes(String(v)));
+    case 'contains_any': return values.some((v) => body.includes(String(v)));
+    case 'not_contains': return values.every((v) => !body.includes(String(v)));
+    case 'regex': return compileCheckReg(check.pattern).test(body);
+    case 'not_regex': return !compileCheckReg(check.pattern).test(body);
+    case 'max_words': return (body.trim() ? body.trim().split(/\s+/).length : 0) <= Number(check.value);
+    case 'max_chars': return body.length <= Number(check.value);
+    case 'hashtag_count': {
+      const n = (body.match(/#[\p{L}\p{N}_]+/gu) || []).length;
+      return n >= (check.min ?? 0) && n <= (check.max ?? Infinity);
+    }
+    case 'json_valid': {
+      try { jsonFromAnswer(body); return true; } catch { return false; }
+    }
+    case 'json_field': {
+      try { return Object.is(fieldAt(jsonFromAnswer(body), check.path), check.equals); } catch { return false; }
+    }
+    default: {
+      const err = new Error('bad_check');
+      err.name = 'bad_check';
+      throw err;
+    }
+  }
+}
+
+function firstFailedCheck(text, checks) {
+  for (const check of checks || []) if (!checkOne(text, check)) return check.type || 'check';
+  return null;
+}
+
+function namedError(name) {
+  const err = new Error(name);
+  err.name = name;
+  return err;
+}
+
+async function chatComplete(model, { system, prompt, maxTokens, temperature }) {
+  const base = String(model.baseUrl).replace(/\/$/, '');
+  const url = /\/chat\/completions$/.test(base) ? base : `${base}/chat/completions`;
+  const body = {
+    model: model.model || model.id,
+    messages: [...(system ? [{ role: 'system', content: system }] : []), { role: 'user', content: prompt }],
+  };
+  if (maxTokens != null) body.max_tokens = maxTokens;
+  if (temperature != null) body.temperature = temperature;
+  let res;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(120000),
+    });
+  } catch (e) {
+    throw namedError(e.name === 'TimeoutError' || e.name === 'AbortError' ? 'chat_timeout' : 'chat_unreachable');
+  }
+  if (!res.ok) throw namedError('chat_http');
+  let data;
+  try { data = await res.json(); } catch { throw namedError('chat_parse'); }
+  const msg = data?.choices?.[0]?.message?.content;
+  const text = Array.isArray(msg) ? msg.map((p) => (typeof p === 'string' ? p : p?.text || '')).join('') : msg;
+  if (typeof text !== 'string') throw namedError('chat_parse');
+  return text;
+}
+
+function runCmdModel(cmd, prompt) {
+  const r = spawnSync(cmd, { shell: true, input: prompt, encoding: 'utf8', maxBuffer: 1024 * 1024, windowsHide: true });
+  if (r.error || r.status !== 0) throw namedError('cmd_exit');
+  return r.stdout || '';
+}
+
+async function askModel(model, spec) {
+  if (model.baseUrl) return chatComplete(model, spec);
+  if (model.cmd) return runCmdModel(model.cmd, spec.prompt);
+  throw namedError('no_endpoint');
+}
+
+async function cmdRouteEval(R, flags) {
+  requireModel(R, flags.model);
+  const model = { id: flags.model, ...R.reg.models[flags.model] };
+  const files = suitePaths(R, flags.suite);
+  const runsFlag = flags.runs != null && flags.runs !== true ? Math.max(1, Number(flags.runs) || 1) : null;
+  let pass = 0;
+  let fail = 0;
+  for (const file of files) {
+    const suite = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const runs = runsFlag || Math.max(1, Number(suite.runs) || 1);
+    const task = suite.job || path.basename(file, '.json');
+    for (const cse of suite.cases || []) {
+      for (let n = 0; n < runs; n++) {
+        const t0 = Date.now();
+        let outcome = 'pass';
+        let note = null;
+        try {
+          const text = await askModel(model, {
+            system: suite.system || '',
+            prompt: cse.prompt,
+            maxTokens: suite.max_tokens,
+            temperature: suite.temperature,
+          });
+          note = firstFailedCheck(text, cse.checks);
+          if (note) outcome = 'fail';
+        } catch (e) {
+          outcome = 'fail';
+          note = e.name || 'error';
+        }
+        const secs = Math.round((Date.now() - t0) / 100) / 10;
+        appendLog(R, { model: model.id, task, outcome, secs, ...(note ? { note } : {}) });
+        if (outcome === 'pass') pass += 1;
+        else fail += 1;
+        out(`${outcome === 'pass' ? 'PASS' : 'FAIL'} ${task}/${cse.id}${note ? ` ${note}` : ''} ${secs}s`);
+      }
+    }
+  }
+  out(`${pass} passed, ${fail} failed`);
+  return fail ? 1 : 0;
+}
+
 function cmdRoute(sub, pos, flags, command) {
   const R = loadRouter();
   switch (sub) {
@@ -770,7 +937,8 @@ function cmdRoute(sub, pos, flags, command) {
     case 'reset': requireModel(R, pos[0]); appendLog(R, { model: pos[0], outcome: 'reset', note: typeof flags.note === 'string' ? flags.note : null }); out(`${pos[0]}: score history reset (fixed or upgraded). It starts over as new.`); return 0;
     case 'board': case undefined: return cmdRouteBoard(R, flags);
     case 'wake': return cmdRouteWake(R, pos);
-    default: throw new Error(`Unknown route command "${sub}". Try: pick, run, record, limit, clear, reset, board, wake.`);
+    case 'eval': return cmdRouteEval(R, flags);
+    default: throw new Error(`Unknown route command "${sub}". Try: pick, run, record, limit, clear, reset, board, wake, eval.`);
   }
 }
 
@@ -798,6 +966,11 @@ Router (pick a model, fail over at limits, keep score):
   route limit <model> [--for 5h | --until <iso>]           mark a model rate-limited
   route clear <model> | reset <model>   end a cooldown | start a fixed model over
   route wake <machine>                  send Wake-on-LAN to a machine in the registry
+  route eval --model <id> [--suite name] [--runs N]
+                                        run a fixed suite at baseUrl or cmd.
+                                        checks are exact (no judge model).
+                                        the log stores pass/fail, seconds and
+                                        the failed check name, never the answer
 
 Agent identity: --agent > LANES_AGENT env > branch prefix (claude/..., grok/..., codex/...).
 `;

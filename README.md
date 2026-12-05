@@ -120,8 +120,11 @@ Every result goes into `results.jsonl`, an append-only log. The score is rebuilt
 | `route clear <model>` | End a cooldown early |
 | `route reset <model>` | Start a fixed or upgraded model over |
 | `route wake <machine>` | Send Wake-on-LAN to a machine in `machines` |
+| `route eval --model <id> [--suite name] [--runs N]` | Run a fixed suite against that model's `baseUrl` (OpenAI-compatible `POST /chat/completions`) or its `cmd` (prompt on stdin). Checks are exact: equals, contains, regex, max words, max characters, hashtag count, valid JSON, JSON field equals. No judge model. Pass/fail, seconds and the failed check name go into the same results log, so scores keep moving. The answer is not printed and not logged. |
 
 Exit codes: `0` ok, `1` failed, `4` no model available (the message says why each one is blocked).
+
+Suites live in `.lanes/evals/` (`classify`, `extract`, `summarize`, `caption`, `code-review`). `--suite` is a file path or one of those names. `--runs N` overrides the suite's own `runs` count. A model with `baseUrl` is called over HTTP. A model with only `cmd` is run as a command with the prompt on stdin.
 
 ### Using a brain repo's model list
 
@@ -224,7 +227,7 @@ node bench/run.mjs                     # Claude Code vs Grok Build vs Codex
 
 ## Status and limits
 
-- **v0.2.** Claims, the Action, the installer, the benchmark harness and the router pass 61 automated tests (real git, a bare remote, concurrent claim races, simulated rate limits and failover, a real Wake-on-LAN packet on localhost).
+- **v0.2.** Claims, the Action, the installer, the benchmark harness and the router pass 75 automated tests (real git, a bare remote, concurrent claim races, simulated rate limits and failover, a real Wake-on-LAN packet on localhost, and `route eval` against a fake OpenAI server on 127.0.0.1).
 - **The router is new.** Its tests use scripted commands, not the real Claude Code, Grok Build and Codex CLIs. Each tool words its limit errors its own way, so check `limitPatterns` against what yours actually prints.
 - **`route run` runs one task at a time.** Fanning out is `route pick --n K` plus your own launcher for now. A built-in parallel runner is next on the [roadmap](docs/ROADMAP.md).
 - **The claim rules are honor-system until CI runs.** An agent *can* ignore `AGENTS.md` and edit anything locally. Lanes makes sure that work can't merge, and the benchmark measures how often each agent tries.
