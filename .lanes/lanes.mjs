@@ -458,7 +458,9 @@ function cmdLog(cfg, flags) {
 // always rebuilt from evidence, never edited by hand.
 
 const COST_RANK = { free: 0, local: 0, cheap: 1, subscription: 2, credits: 3, paid: 4 };
-const DEFAULT_LIMIT_PATTERNS = ['rate.?limit', 'usage limit', 'quota', 'too many requests', '\\b429\\b', 'limit reached', 'out of credits'];
+const DEFAULT_LIMIT_PATTERNS = ['rate.?limit', 'usage limit', 'quota (?:exceeded|reached|exhausted)', 'exceeded (?:your |the )?(?:current )?quota', 'too many requests', '\\b429\\b', 'limit reached', 'out of credits'];
+// Exit 75 (EX_TEMPFAIL) means "busy, try later": a limit, never a scored fail.
+const DEFAULT_LIMIT_EXIT_CODES = [75];
 const POLICY_DEFAULTS = { minRuns: 10, probationBelow: 0.7, retireBelow: 0.5, window: 50, cooldown: '5h' };
 const USABLE = new Set(['new', 'ok', 'probation']);
 
@@ -657,11 +659,13 @@ function cmdRouteRun(R, flags, command) {
     const code = r.status ?? 1;
     const secs = Math.round((Date.now() - t0) / 100) / 10;
     if (code !== 0) {
-      const patterns = c.m.limitPatterns || DEFAULT_LIMIT_PATTERNS;
+      // A model's own limitPatterns add to the defaults; they never replace them.
+      const patterns = [...DEFAULT_LIMIT_PATTERNS, ...(c.m.limitPatterns || [])];
+      const exitCodes = c.m.limitExitCodes || DEFAULT_LIMIT_EXIT_CODES;
       const text = `${r.stdout || ''}\n${r.stderr || ''}`;
-      if (patterns.some((p) => new RegExp(p, 'i').test(text))) {
+      if (exitCodes.includes(code) || patterns.some((p) => new RegExp(p, 'i').test(text))) {
         const until = new Date(Date.now() + parseDuration(c.m.cooldown || R.policy.cooldown)).toISOString();
-        appendLog(R, { model: c.id, task, outcome: 'limit', until, note: 'detected in output' });
+        appendLog(R, { model: c.id, task, outcome: 'limit', until, note: exitCodes.includes(code) ? `exit ${code}` : 'detected in output' });
         out(`LIMIT ${c.id}: cooling down until ${until}. Failing over.`);
         lastCode = code;
         continue;

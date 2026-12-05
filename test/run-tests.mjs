@@ -226,6 +226,12 @@ console.log('router');
   route(['clear', 'paid']);
   ok(pick('ordered').id === 'paid', 'clear ends a cooldown');
 
+  r = route(['run', '--task', 'ordered'], `node -e "if(process.env.LANES_MODEL_ID==='paid'){console.error('every worker busy');process.exit(75)}console.log('ok')"`);
+  ok(r.status === 0 && /LIMIT paid/.test(r.stdout), 'exit 75 (busy) is a limit, not a scored fail');
+  route(['clear', 'paid']);
+  r = route(['run', '--task', 'ordered', '--no-failover'], `node -e "console.error('the quota field is missing from config');process.exit(1)"`);
+  ok(/FAIL paid/.test(r.stdout) && !/LIMIT paid/.test(r.stdout), 'the bare word quota in an error is not a limit');
+
   r = route(['run', '--task', 'ordered', '--verify', `node -e "process.exit('{id}'==='free'?0:1)"`], 'echo did it');
   ok(r.status === 0 && /FAIL paid: verify exit/.test(r.stdout) && /PASS free/.test(r.stdout), 'a run that fails its verify counts as a fail and fails over');
 

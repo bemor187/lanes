@@ -87,7 +87,8 @@ The installer copies `.lanes/lanes.mjs`, `.lanes/config.json`, `.lanes/models.ex
 - `cost`: `free`/`local` → `cheap` → `subscription` → `credits` → `paid`. Cheaper models are tried first.
 - `tags`: which tasks a model can take (`"*"` = anything). `tasks` gives an explicit order for a task, which beats cost.
 - `quota` (optional): stop sending work after this many runs in a window. Set it from what your own plan allows. Leave it out and Lanes relies on limit detection.
-- `limitPatterns` (optional): regexes that mean "rate limited" in that tool's output. The defaults catch `rate limit`, `usage limit`, `quota`, `429`, `too many requests`.
+- `limitPatterns` (optional): extra regexes that mean "rate limited" in that tool's output. They add to the defaults, which catch `rate limit`, `usage limit`, `quota exceeded`, `429`, `too many requests`.
+- `limitExitCodes` (optional, default `[75]`): exit codes that mean "busy, try later". A limit cools the model down and fails over. It never counts against its score.
 - `cooldown`: how long a limited model sits out.
 - `enabled: false` turns a model off. `pinned: true` exempts it from retirement.
 
