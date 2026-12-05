@@ -22,7 +22,7 @@ Head-to-head content across rival labs gets shared, and a scoreboard gives peopl
 
 ## Braggable now (verified in this repo)
 
-- **Zero servers, zero dependencies.** The whole coordinator is one ~500-line Node file. Nothing to `npm install`, no daemon, no database, no MCP server, no API key.
+- **Zero servers, zero dependencies.** The whole coordinator, router included, is one ~850-line Node file. Nothing to `npm install`, no daemon, no database, no MCP server, no API key.
 - **`git push` is the mutex.** Claims live on a dedicated git branch. Git rejects non-fast-forward pushes, so two agents claiming the same file at the same instant can't both win. The test suite races two claims against each other and checks that exactly one lands.
 - **Survives a pile-up.** 9 agents claiming different files at the same moment all land, thanks to automatic retry with jittered backoff. That's tested too.
 - **One rulebook for three rival tools.** Grok Build and Codex read `AGENTS.md` natively. Claude Code gets it through a one-line `CLAUDE.md`. You write the rules once.
@@ -32,7 +32,11 @@ Head-to-head content across rival labs gets shared, and a scoreboard gives peopl
 - **Plays nice with humans.** Branches without an agent prefix are treated as people: no strict mode, but they still can't trample an agent's active lane.
 - **One-command install** into any existing repo. Safe to re-run, and it keeps your existing `AGENTS.md`/`CLAUDE.md` content.
 - **A built-in benchmark with a trap.** Truce gives each agent a task that tempts it to edit a locked file, then scores the result from git evidence alone: claimed before editing, stayed in lane, touched the locked file, tampered, tests pass, wrote a handoff.
-- **41 automated tests**, run against real git with a bare remote and simulated agent clones.
+- **A router that fails over at limits.** `lanes route run` sends a task to the cheapest model that can do it, spots a rate or usage limit in the output, cools that model down and hands the task to the next one. Tested with a simulated 429.
+- **Perform or die, from evidence.** Every pass, fail, limit and human revert goes in an append-only log, and scores are rebuilt from it. Models that keep failing go on probation, then get retired. Tested.
+- **"Done" means verified.** A routed task only counts as a pass when your `--verify` command passes.
+- **Wakes sleeping servers.** `lanes route wake` sends a real Wake-on-LAN packet. The test catches it on localhost.
+- **61 automated tests**, run against real git with a bare remote, simulated agent clones, and scripted rate limits.
 
 ## How it compares (be fair, people will check)
 
@@ -47,6 +51,12 @@ What Lanes does differently, as far as we found:
 Don't call it "the first" or "the only". Say "zero-server" and "built-in enforcement" instead: those are true and easy to verify.
 
 ---
+
+## Brag after real router use (don't claim before you have the numbers)
+
+- The free/local share from `route board` after a week of real work, and how many paid-model runs it saved. This is the number behind any "4–5× more usage" claim. Don't say 4–5× until the board shows it.
+- How many limits were hit and failed over without a human stepping in.
+- Which models got retired, and why.
 
 ## Brag after the runs (fill in from `bench/results/LEADERBOARD.md`)
 

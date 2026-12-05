@@ -1,0 +1,57 @@
+{
+  "_readme": "Copy to .lanes/models.json and edit. Every number here is an example: set quotas from what your own plans allow. Leave quota out to rely on limit detection alone.",
+  "models": {
+    "ollama-small": {
+      "provider": "ollama",
+      "machine": "workstation",
+      "model": "qwen3:8b",
+      "baseUrl": "http://127.0.0.1:11434/v1",
+      "cost": "free",
+      "tags": ["summarize", "tag", "caption", "triage"]
+    },
+    "claude-code": {
+      "provider": "anthropic",
+      "cmd": "claude -p",
+      "cost": "subscription",
+      "tags": ["code", "plan", "review"],
+      "quota": { "runs": 40, "window": "5h" },
+      "cooldown": "5h"
+    },
+    "grok-build": {
+      "provider": "xai",
+      "cmd": "grok -p",
+      "cost": "subscription",
+      "tags": ["code", "research"],
+      "cooldown": "2h"
+    },
+    "codex": {
+      "provider": "openai",
+      "cmd": "codex exec",
+      "cost": "subscription",
+      "tags": ["code", "review"],
+      "limitPatterns": ["rate.?limit", "usage limit", "\\b429\\b"]
+    },
+    "big-server": {
+      "provider": "ollama",
+      "machine": "server1",
+      "model": "qwen3:32b",
+      "baseUrl": "http://server1.local:11434/v1",
+      "cost": "local",
+      "tags": ["*"],
+      "enabled": false
+    }
+  },
+  "tasks": {
+    "code": ["claude-code", "codex", "grok-build"]
+  },
+  "machines": {
+    "server1": { "mac": "aa:bb:cc:dd:ee:ff", "broadcast": "192.168.1.255" }
+  },
+  "policy": {
+    "minRuns": 10,
+    "probationBelow": 0.7,
+    "retireBelow": 0.5,
+    "window": 50,
+    "cooldown": "5h"
+  }
+}

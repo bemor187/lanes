@@ -24,6 +24,7 @@ function copy(from, to, { overwrite = true } = {}) {
 
 copy('.lanes/lanes.mjs', '.lanes/lanes.mjs');
 copy('.lanes/config.json', '.lanes/config.json', { overwrite: false });
+copy('.lanes/models.example.json', '.lanes/models.example.json');
 copy('.github/workflows/lanes.yml', '.github/workflows/lanes.yml');
 copy('HANDOFF.template.md', 'HANDOFF.md', { overwrite: false });
 
