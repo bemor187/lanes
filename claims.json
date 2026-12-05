@@ -46,6 +46,19 @@
       "status": "released",
       "claimedAt": "2026-12-05T14:29:14.292Z",
       "releasedAt": "2026-12-05T20:38:52.296Z"
+    },
+    {
+      "id": "evals",
+      "agent": "grok",
+      "title": "route eval",
+      "paths": [
+        ".lanes/lanes.mjs",
+        ".lanes/evals",
+        "README.md",
+        "test/run-tests.mjs"
+      ],
+      "status": "active",
+      "claimedAt": "2026-12-05T20:43:24.803Z"
     }
   ]
 }
