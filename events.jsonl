@@ -4,3 +4,4 @@
 {"ts":"2026-11-30T22:21:02.988Z","agent":"grok","type":"claim","id":"headless-flags","title":"Correct Grok headless flags","paths":["bench/agents.json","bench/README.md","README.md","PROMOTION.md","HANDOFF.md","test/run-tests.mjs"]}
 {"ts":"2026-11-30T22:30:33.640Z","agent":"grok","type":"release","ids":["headless-flags"]}
 {"ts":"2026-12-05T14:29:14.292Z","agent":"claude","type":"claim","id":"router","title":"Model router + blueprint docs","paths":["test/run-tests.mjs","README.md","docs","scripts/install.mjs",".gitignore","PROMOTION.md"]}
+{"ts":"2026-12-05T20:38:52.296Z","agent":"claude","type":"release","ids":["router"]}
