@@ -69,8 +69,9 @@
         "MODELS.md",
         "HANDOFF.md"
       ],
-      "status": "active",
-      "claimedAt": "2026-12-06T15:26:31.370Z"
+      "status": "released",
+      "claimedAt": "2026-12-06T15:26:31.370Z",
+      "releasedAt": "2026-12-06T15:33:10.486Z"
     }
   ]
 }
