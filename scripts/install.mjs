@@ -25,6 +25,15 @@ function copy(from, to, { overwrite = true } = {}) {
 copy('.lanes/lanes.mjs', '.lanes/lanes.mjs');
 copy('.lanes/config.json', '.lanes/config.json', { overwrite: false });
 copy('.lanes/models.example.json', '.lanes/models.example.json');
+copy('.lanes/router.mjs', '.lanes/router.mjs');
+copy('.lanes/providers.json', '.lanes/providers.json', { overwrite: false });
+copy('.lanes/keys.env.example', '.lanes/keys.env.example');
+
+// Never commit keys or local router state
+const gi = path.join(target, '.gitignore');
+const giCur = fs.existsSync(gi) ? fs.readFileSync(gi, 'utf8') : '';
+const want = ['.lanes/keys.env', '.lanes/state/', '.lanes/providers.local.json'].filter((l) => !giCur.split(/\r?\n/).includes(l));
+if (want.length) { fs.writeFileSync(gi, giCur.replace(/\s*$/, giCur ? '\n' : '') + want.join('\n') + '\n'); done.push('updated  .gitignore (router keys + state)'); }
 copy('.github/workflows/lanes.yml', '.github/workflows/lanes.yml');
 copy('HANDOFF.template.md', 'HANDOFF.md', { overwrite: false });
 

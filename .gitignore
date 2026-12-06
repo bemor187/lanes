@@ -2,3 +2,7 @@ node_modules/
 .DS_Store
 # harness self-tests with fake agents; real runs should be committed
 bench/results/*selftest*/
+# router: keys and local state never get committed
+.lanes/keys.env
+.lanes/state/
+.lanes/providers.local.json

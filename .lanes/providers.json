@@ -1,0 +1,202 @@
+{
+  "_note": "Free model providers Lanes can route to. Limits are free-tier numbers from public docs/write-ups as of the 'checked' date; they change often. 'verified': false means the endpoint has not been tested by `node .lanes/router.mjs doctor` yet. Override any limit with an env var: LANES_LIMIT_<PROVIDER>_<RPM|RPD|TPM|TPD>=n (e.g. LANES_LIMIT_OPENROUTER_RPD=1000). Add your own machines (Ollama on each Pi/PC) in .lanes/providers.local.json (gitignored), same shape.",
+  "providers": {
+    "groq": {
+      "base": "https://api.groq.com/openai/v1",
+      "keys": [
+        "GROQ_API_KEY"
+      ],
+      "signup": "https://console.groq.com",
+      "card": false,
+      "trainsOnData": "unknown",
+      "limits": {
+        "rpm": 30,
+        "rpd": 1000,
+        "tpm": 8000,
+        "tpd": 200000,
+        "scope": "model"
+      },
+      "limitsSource": "Groq rate-limit docs for openai/gpt-oss-120b, via novita.ai comparison",
+      "checked": "2026-12-06",
+      "verified": false
+    },
+    "cerebras": {
+      "base": "https://api.cerebras.ai/v1",
+      "keys": [
+        "CEREBRAS_API_KEY"
+      ],
+      "signup": "https://cloud.cerebras.ai",
+      "card": true,
+      "trainsOnData": "unknown",
+      "limits": {
+        "rpm": 5,
+        "tpm": 30000,
+        "tpd": 1000000,
+        "scope": "account"
+      },
+      "limitsSource": "Seen at signup 2026-12-06: API access stays off until a payment method is added; adding one gives $5 free credit. The old no-card 1M tokens/day tier was not offered to this account.",
+      "checked": "2026-12-06",
+      "verified": false
+    },
+    "openrouter": {
+      "base": "https://openrouter.ai/api/v1",
+      "keys": [
+        "OPENROUTER_API_KEY"
+      ],
+      "signup": "https://openrouter.ai",
+      "card": false,
+      "trainsOnData": "unknown",
+      "freeOnly": true,
+      "limits": {
+        "rpm": 20,
+        "rpd": 50,
+        "scope": "account"
+      },
+      "limitsSource": "OpenRouter :free models: 50/day, 1,000/day after buying $10 credits (set LANES_LIMIT_OPENROUTER_RPD=1000)",
+      "checked": "2026-12-06",
+      "verified": false
+    },
+    "gemini": {
+      "base": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "modelsUrl": "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
+      "modelsAuth": "x-goog-api-key",
+      "keys": [
+        "GEMINI_API_KEY"
+      ],
+      "signup": "https://aistudio.google.com/apikey",
+      "card": false,
+      "trainsOnData": true,
+      "limits": {
+        "scope": "model"
+      },
+      "limitsSource": "Set per model by Google and not encoded here; Lanes backs off on 429. Free-tier content may be used to improve Google products.",
+      "checked": "2026-12-06",
+      "verified": true
+    },
+    "sambanova": {
+      "base": "https://api.sambanova.ai/v1",
+      "keys": [
+        "SAMBANOVA_API_KEY"
+      ],
+      "signup": "https://cloud.sambanova.ai",
+      "card": false,
+      "trainsOnData": "unknown",
+      "limits": {
+        "rpm": 20,
+        "rpd": 20,
+        "tpd": 200000,
+        "scope": "model"
+      },
+      "limitsSource": "masaischool.com free LLM API list, 2026; signup 2026-12-06 prompted for a card but allowed skipping. Free use without a card not yet confirmed (run doctor). awesome-free-ai-coding list (Sep 2026) also says new accounts need a card and purchased credits for the first request",
+      "checked": "2026-12-06",
+      "verified": false
+    },
+    "cloudflare": {
+      "base": "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1",
+      "modelsUrl": "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/models/search?task=Text%20Generation&per_page=100",
+      "keys": [
+        "CLOUDFLARE_API_TOKEN",
+        "CLOUDFLARE_ACCOUNT_ID"
+      ],
+      "signup": "https://dash.cloudflare.com",
+      "card": false,
+      "trainsOnData": "unknown",
+      "limits": {
+        "scope": "account"
+      },
+      "limitsSource": "10,000 neurons/day free; neurons don't map cleanly to tokens, so Lanes backs off on 429",
+      "checked": "2026-12-06",
+      "verified": false
+    },
+    "mistral": {
+      "base": "https://api.mistral.ai/v1",
+      "keys": [
+        "MISTRAL_API_KEY"
+      ],
+      "signup": "https://console.mistral.ai",
+      "card": false,
+      "trainsOnData": "unknown",
+      "limits": {
+        "scope": "account"
+      },
+      "limitsSource": "fin.ai (Aug 2026): consumer Free plan includes $10/month of API credits; the 'Experiment' tier publishes no limits",
+      "checked": "2026-12-06",
+      "verified": false
+    },
+    "deepseek": {
+      "base": "https://api.deepseek.com",
+      "keys": [
+        "DEEPSEEK_API_KEY"
+      ],
+      "signup": "https://platform.deepseek.com",
+      "card": false,
+      "trainsOnData": "unknown",
+      "limits": {
+        "scope": "account"
+      },
+      "budgetTokens": 5000000,
+      "limitsSource": "One-time 5M signup tokens (dev.to, May 2026), not a renewing free tier. doctor 2026-12-06: HTTP 402 Insufficient Balance",
+      "checked": "2026-12-06",
+      "verified": false
+    },
+    "xai": {
+      "base": "https://api.x.ai/v1",
+      "keys": [
+        "XAI_API_KEY"
+      ],
+      "signup": "https://console.x.ai",
+      "card": true,
+      "trainsOnData": "unknown",
+      "limits": {
+        "scope": "account"
+      },
+      "limitsSource": "Seen at signup 2026-12-06: a payment method and prepaid credits are required before an API key can be created. No free signup credit was shown.",
+      "checked": "2026-12-06",
+      "verified": false
+    },
+    "nvidia": {
+      "base": "https://integrate.api.nvidia.com/v1",
+      "keys": [
+        "NVIDIA_API_KEY"
+      ],
+      "signup": "https://build.nvidia.com",
+      "card": false,
+      "trainsOnData": "unknown",
+      "limits": {
+        "scope": "account"
+      },
+      "limitsSource": "build.nvidia.com advertises free serverless APIs for development (seen 2026-12-06); exact limits not shown",
+      "checked": "2026-12-06",
+      "verified": false
+    },
+    "huggingface": {
+      "base": "https://router.huggingface.co/v1",
+      "keys": [
+        "HF_TOKEN"
+      ],
+      "signup": "https://huggingface.co/join",
+      "card": true,
+      "trainsOnData": "unknown",
+      "limits": {
+        "scope": "account"
+      },
+      "limitsSource": "awesome-free-ai-coding list (Oct 2026): free accounts no longer get inference credits; paid credits or a subscription required",
+      "checked": "2026-12-06",
+      "verified": false
+    },
+    "ollama": {
+      "base": "{OLLAMA_BASE_URL|http://localhost:11434/v1}",
+      "keys": [],
+      "signup": "https://ollama.com/download",
+      "card": false,
+      "trainsOnData": false,
+      "local": true,
+      "limits": {
+        "scope": "account"
+      },
+      "limitsSource": "Your own hardware: no quota. doctor 2026-12-06: sync fetch failed (ECONNREFUSED 127.0.0.1:11434); no models in catalog",
+      "checked": "2026-12-06",
+      "verified": false
+    }
+  }
+}
