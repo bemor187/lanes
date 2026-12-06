@@ -6,3 +6,4 @@
 {"ts":"2026-12-05T14:29:14.292Z","agent":"claude","type":"claim","id":"router","title":"Model router + blueprint docs","paths":["test/run-tests.mjs","README.md","docs","scripts/install.mjs",".gitignore","PROMOTION.md"]}
 {"ts":"2026-12-05T20:38:52.296Z","agent":"claude","type":"release","ids":["router"]}
 {"ts":"2026-12-05T20:43:24.803Z","agent":"grok","type":"claim","id":"evals","title":"route eval","paths":[".lanes/lanes.mjs",".lanes/evals","README.md","test/run-tests.mjs"]}
+{"ts":"2026-12-06T15:26:31.370Z","agent":"grok","type":"claim","id":"router-live","title":"Router go-live","paths":[".lanes/providers.json","MODELS.md","HANDOFF.md"]}

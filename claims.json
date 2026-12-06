@@ -59,6 +59,18 @@
       ],
       "status": "active",
       "claimedAt": "2026-12-05T20:43:24.803Z"
+    },
+    {
+      "id": "router-live",
+      "agent": "grok",
+      "title": "Router go-live",
+      "paths": [
+        ".lanes/providers.json",
+        "MODELS.md",
+        "HANDOFF.md"
+      ],
+      "status": "active",
+      "claimedAt": "2026-12-06T15:26:31.370Z"
     }
   ]
 }
