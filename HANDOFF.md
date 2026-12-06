@@ -60,3 +60,4 @@ Format:
 - Doctor after that: Groq passed (`allam-2-7b`). SambaNova passed (`gemma-4-31B-it`). Gemini HTTP 503 high demand on `gemma-4-26b-a4b-it`. Cloudflare HTTP 400 no such model. Mistral HTTP 402 subscription required. DeepSeek HTTP 402 Insufficient Balance. NVIDIA HTTP 404 model not found. Ollama still has no local server.
 - Still missing a key: Cerebras, xAI, Hugging Face.
 - Next: do not commit `keys.env`. Add OpenRouter back only when the paid account should be used. Mistral needs a subscription before its key will answer. Cerebras, xAI, and Hugging Face still need a human because they require a payment method or paid credits.
+- Gotcha: a missing comma in `providers.json` makes `keys` and `doctor` print nothing and `sync` say "No provider keys found." The router now exits with the JSON error instead. Cloudflare model ids use the `@cf/...` name, not the UUID.

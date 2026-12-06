@@ -86,7 +86,7 @@
       "limits": {
         "scope": "account"
       },
-      "limitsSource": "10,000 neurons/day free; neurons don't map cleanly to tokens, so Lanes backs off on 429. doctor 2026-12-06: HTTP 400 no such model"
+      "limitsSource": "10,000 neurons/day free; neurons don't map cleanly to tokens, so Lanes backs off on 429. doctor 2026-12-06: HTTP 400 no such model (router read the model UUID instead of its @cf name; fixed)",
       "checked": "2026-12-06",
       "verified": false
     },
@@ -101,7 +101,7 @@
       "limits": {
         "scope": "account"
       },
-      "limitsSource": "fin.ai (Aug 2026): consumer Free plan includes $10/month of API credits; the 'Experiment' tier publishes no limits. doctor 2026-12-06: HTTP 402 You need a subscription to access this API"
+      "limitsSource": "fin.ai (Aug 2026): consumer Free plan includes $10/month of API credits; the 'Experiment' tier publishes no limits. doctor 2026-12-06: HTTP 402 You need a subscription to access this API",
       "checked": "2026-12-06",
       "verified": false
     },
@@ -147,7 +147,7 @@
       "limits": {
         "scope": "account"
       },
-      "limitsSource": "build.nvidia.com advertises free serverless APIs for development (seen 2026-12-06); exact limits not shown. doctor 2026-12-06: HTTP 404 model not found"
+      "limitsSource": "build.nvidia.com advertises free serverless APIs for development (seen 2026-12-06); exact limits not shown. doctor 2026-12-06: HTTP 404 model not found",
       "checked": "2026-12-06",
       "verified": false
     },

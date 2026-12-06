@@ -37,6 +37,11 @@ const gm = R.parseModelList({ name: 'gemini' }, { models: [
 ] });
 ok(gm.length === 1 && gm[0].id === 'gemini-2.5-flash' && gm[0].context === 1048576, 'gemini native list parsed');
 
+const cf = R.parseModelList({ name: 'cloudflare' }, { result: [
+  { id: '9d2ab560-065e-4d0d-a789-d4bc7468d33e', name: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', properties: [{ property_id: 'context_window', value: '24000' }] },
+] });
+ok(cf.length === 1 && cf[0].id === '@cf/meta/llama-3.3-70b-instruct-fp8-fast' && cf[0].context === 24000, 'cloudflare: uses @cf name, not UUID; reads context');
+
 console.log('scoring');
 const m = { id: 'x-70b', provider: 'p', profile: R.profile('x-70b') };
 let sc = {};
@@ -104,6 +109,10 @@ r = await run(['board']);
 const md = fs.readFileSync(path.join(tmp, '..', 'MODELS.md'), 'utf8');
 ok(/fake\/mid-30b \| 8K \| 30B/.test(md) && /prior/.test(md), 'board writes MODELS.md with context + size');
 fs.rmSync(path.join(tmp, '..', 'MODELS.md'));
+
+fs.writeFileSync(path.join(tmp, 'providers.json'), '{ "providers": { "x": { "a": 1 "b": 2 } } }');
+r = await run(['keys']);
+ok(r.code === 1 && /not valid JSON/.test(r.se), 'broken providers.json fails loudly instead of silently');
 
 server.close();
 console.log(`\n${passed} passed, ${failed} failed`);

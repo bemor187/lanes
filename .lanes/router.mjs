@@ -41,7 +41,15 @@ const DIE_RATE = 0.5;      // below this success rate on a task -> that task goe
 const BENCH_MIN = 20, BENCH_RATE = 0.4; // overall -> model benched
 
 // ---------- small utils ----------
-const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
+const readJson = (f, d, { required = false } = {}) => {
+  let text;
+  try { text = fs.readFileSync(f, 'utf8'); } catch { return d; } // missing file -> default
+  try { return JSON.parse(text.replace(/^\uFEFF/, '')); }
+  catch (e) {
+    if (!required) return d;
+    throw new Error(`${path.basename(f)} is not valid JSON (${e.message}). Fix it or restore it from git: git checkout -- .lanes/${path.basename(f)}`);
+  }
+};
 const writeJson = (f, v) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(v, null, 2) + '\n'); };
 const appendLine = (f, v) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.appendFileSync(f, JSON.stringify(v) + '\n'); };
 const readLines = (f) => { try { return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)); } catch { return []; } };
@@ -63,7 +71,7 @@ export function loadKeys(file = P.keys) {
 const fill = (s) => String(s).replace(/\{([A-Z0-9_]+)(?:\|([^}]*))?\}/g, (_, v, d) => process.env[v] || d || '');
 
 export function loadProviders() {
-  const base = readJson(P.providers, { providers: {} }).providers;
+  const base = readJson(P.providers, { providers: {} }, { required: true }).providers;
   const local = readJson(P.localProviders, { providers: {} }).providers || {};
   const all = { ...base, ...local };
   for (const [name, p] of Object.entries(all)) {
@@ -152,7 +160,8 @@ export function parseModelList(provider, body) {
   const list = body?.data || body?.result || body?.models || [];
   const outList = [];
   for (const m of list) {
-    let id = m.id || m.name;
+    // Cloudflare's search API gives a UUID as id and the callable '@cf/...' name as name.
+    let id = (typeof m.name === 'string' && m.name.startsWith('@')) ? m.name : (m.id || m.name);
     if (!id) continue;
     id = String(id).replace(/^models\//, '');
     if (NON_CHAT.test(id.toLowerCase())) continue;
@@ -412,10 +421,22 @@ async function cmdDoctor() {
   const provs = Object.values(loadProviders()).filter(usable);
   const cat = catalogModels();
   for (const p of provs) {
-    const m = cat.filter((x) => x.provider === p.name).sort((a, b) => (a.profile.params ?? 999) - (b.profile.params ?? 999))[0];
-    if (!m) { out(`? ${p.name}: no models in catalog (run sync)`); continue; }
-    try { const r = await chat(p, m.id, 'Reply with the single word: ok', { maxTokens: 8 }); out(`✓ ${p.name} (${m.id}): "${r.content.trim().slice(0, 20)}" ${r.ms} ms`); }
-    catch (e) { out(`✗ ${p.name} (${m.id}): ${e.message}`); }
+    // Try up to 3 models, smallest first: one bad or overloaded model shouldn't fail the whole provider.
+    const cands = cat.filter((x) => x.provider === p.name).sort((a, b) => (a.profile.params ?? 999) - (b.profile.params ?? 999)).slice(0, 3);
+    if (!cands.length) { out(`? ${p.name}: no models in catalog (run sync)`); continue; }
+    const fails = [];
+    let passed = false;
+    for (const m of cands) {
+      try {
+        const r = await chat(p, m.id, 'Reply with the single word: ok', { maxTokens: 8 });
+        out(`✓ ${p.name} (${m.id}): "${r.content.trim().slice(0, 20)}" ${r.ms} ms`);
+        passed = true; break;
+      } catch (e) {
+        fails.push(`${m.id}: ${e.message}`);
+        if (e.status === 401 || e.status === 402 || e.status === 403) break; // account problem, not a model problem
+      }
+    }
+    if (!passed) out(`✗ ${p.name}: ${fails.join(' | ')}`);
   }
   return 0;
 }
