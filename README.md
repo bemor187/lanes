@@ -148,7 +148,7 @@ Lanes stretches usage by routing work across the providers and local models you 
 
 ## Free-model router: `.lanes/router.mjs`
 
-`route` above picks a model and runs a command. `.lanes/router.mjs` is the other half: it calls free chat APIs (Groq, Cerebras, OpenRouter free models, Gemini, SambaNova, Cloudflare, Mistral, DeepSeek, xAI, NVIDIA, Hugging Face) and local Ollama, stays inside each free quota, and falls back when a call fails. Scores start as priors and become learned scores after `rate`. A model that keeps failing a task loses that task. One that fails overall is benched.
+`route` above picks a model and runs a command. `.lanes/router.mjs` is the other half: it calls free chat APIs (Groq, Cerebras, Gemini, SambaNova, Cloudflare, Mistral, DeepSeek, xAI, NVIDIA, Hugging Face) and local Ollama, stays inside each free quota, and falls back when a call fails. OpenRouter is a paid account and is left out for now; add that provider back later. Scores start as priors and become learned scores after `rate`. A model that keeps failing a task loses that task. One that fails overall is benched.
 
 ```bash
 cp .lanes/keys.env.example .lanes/keys.env      # paste keys (gitignored)

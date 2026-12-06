@@ -54,3 +54,9 @@ Format:
   - Hugging Face free accounts no longer get inference credits: https://huggingface.co/join
   - Do not add a card, solve a CAPTCHA, or create a new account from this agent.
 - Gotchas: claim ids cannot grow. `router-live` was released and re-claimed so the test, installer, README, AGENTS.md, and `.gitignore` were in the lane. `grok/evals` still owns `.lanes/lanes.mjs`, `.lanes/evals`, `README.md`, and `test/run-tests.mjs`. This branch also edits `README.md` (same agent, so check allows it) and will conflict with that PR if both land. `.lanes/state/` and `keys.env` are gitignored. `lanes.zip` in the worktree is not part of this change.
+
+## 2026-12-06 · grok · router-live
+- Did: Removed OpenRouter from `.lanes/providers.json`, the README, and `keys.env.example`. It is a paid account and can be added back later. Copied the other names from `D:\keys\keysbro.txt` into gitignored `.lanes/keys.env`. OpenRouter's value was not copied. No key value was printed. This session has no secret-card tool, so the keys live only in `keys.env`.
+- Doctor after that: Groq passed (`allam-2-7b`). SambaNova passed (`gemma-4-31B-it`). Gemini HTTP 503 high demand on `gemma-4-26b-a4b-it`. Cloudflare HTTP 400 no such model. Mistral HTTP 402 subscription required. DeepSeek HTTP 402 Insufficient Balance. NVIDIA HTTP 404 model not found. Ollama still has no local server.
+- Still missing a key: Cerebras, xAI, Hugging Face.
+- Next: do not commit `keys.env`. Add OpenRouter back only when the paid account should be used. Mistral needs a subscription before its key will answer. Cerebras, xAI, and Hugging Face still need a human because they require a payment method or paid credits.

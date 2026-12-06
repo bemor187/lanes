@@ -1,5 +1,5 @@
 {
-  "_note": "Free model providers Lanes can route to. Limits are free-tier numbers from public docs/write-ups as of the 'checked' date; they change often. 'verified': false means the endpoint has not been tested by `node .lanes/router.mjs doctor` yet. Override any limit with an env var: LANES_LIMIT_<PROVIDER>_<RPM|RPD|TPM|TPD>=n (e.g. LANES_LIMIT_OPENROUTER_RPD=1000). Add your own machines (Ollama on each Pi/PC) in .lanes/providers.local.json (gitignored), same shape.",
+  "_note": "Free model providers Lanes can route to. Limits are free-tier numbers from public docs/write-ups as of the 'checked' date; they change often. 'verified': false means the endpoint has not been tested by `node .lanes/router.mjs doctor` yet. Override any limit with an env var: LANES_LIMIT_<PROVIDER>_<RPM|RPD|TPM|TPD>=n (e.g. LANES_LIMIT_GROQ_RPM=30). Add your own machines (Ollama on each Pi/PC) in .lanes/providers.local.json (gitignored), same shape. OpenRouter is a paid account and is left out for now; add that provider back later.",
   "providers": {
     "groq": {
       "base": "https://api.groq.com/openai/v1",
@@ -18,7 +18,7 @@
       },
       "limitsSource": "Groq rate-limit docs for openai/gpt-oss-120b, via novita.ai comparison",
       "checked": "2026-12-06",
-      "verified": false
+      "verified": true
     },
     "cerebras": {
       "base": "https://api.cerebras.ai/v1",
@@ -38,24 +38,6 @@
       "checked": "2026-12-06",
       "verified": false
     },
-    "openrouter": {
-      "base": "https://openrouter.ai/api/v1",
-      "keys": [
-        "OPENROUTER_API_KEY"
-      ],
-      "signup": "https://openrouter.ai",
-      "card": false,
-      "trainsOnData": "unknown",
-      "freeOnly": true,
-      "limits": {
-        "rpm": 20,
-        "rpd": 50,
-        "scope": "account"
-      },
-      "limitsSource": "OpenRouter :free models: 50/day, 1,000/day after buying $10 credits (set LANES_LIMIT_OPENROUTER_RPD=1000)",
-      "checked": "2026-12-06",
-      "verified": false
-    },
     "gemini": {
       "base": "https://generativelanguage.googleapis.com/v1beta/openai",
       "modelsUrl": "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
@@ -69,9 +51,9 @@
       "limits": {
         "scope": "model"
       },
-      "limitsSource": "Set per model by Google and not encoded here; Lanes backs off on 429. Free-tier content may be used to improve Google products.",
+      "limitsSource": "Set per model by Google and not encoded here; Lanes backs off on 429. Free-tier content may be used to improve Google products. doctor 2026-12-06: HTTP 503 high demand on gemma-4-26b-a4b-it",
       "checked": "2026-12-06",
-      "verified": true
+      "verified": false
     },
     "sambanova": {
       "base": "https://api.sambanova.ai/v1",
@@ -87,9 +69,9 @@
         "tpd": 200000,
         "scope": "model"
       },
-      "limitsSource": "masaischool.com free LLM API list, 2026; signup 2026-12-06 prompted for a card but allowed skipping. Free use without a card not yet confirmed (run doctor). awesome-free-ai-coding list (Sep 2026) also says new accounts need a card and purchased credits for the first request",
+      "limitsSource": "masaischool.com free LLM API list, 2026; signup 2026-12-06 prompted for a card but allowed skipping. awesome-free-ai-coding list (Sep 2026) also says new accounts need a card and purchased credits for the first request. doctor 2026-12-06 passed on gemma-4-31B-it",
       "checked": "2026-12-06",
-      "verified": false
+      "verified": true
     },
     "cloudflare": {
       "base": "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1",
@@ -104,7 +86,7 @@
       "limits": {
         "scope": "account"
       },
-      "limitsSource": "10,000 neurons/day free; neurons don't map cleanly to tokens, so Lanes backs off on 429",
+      "limitsSource": "10,000 neurons/day free; neurons don't map cleanly to tokens, so Lanes backs off on 429. doctor 2026-12-06: HTTP 400 no such model"
       "checked": "2026-12-06",
       "verified": false
     },
@@ -119,7 +101,7 @@
       "limits": {
         "scope": "account"
       },
-      "limitsSource": "fin.ai (Aug 2026): consumer Free plan includes $10/month of API credits; the 'Experiment' tier publishes no limits",
+      "limitsSource": "fin.ai (Aug 2026): consumer Free plan includes $10/month of API credits; the 'Experiment' tier publishes no limits. doctor 2026-12-06: HTTP 402 You need a subscription to access this API"
       "checked": "2026-12-06",
       "verified": false
     },
@@ -165,7 +147,7 @@
       "limits": {
         "scope": "account"
       },
-      "limitsSource": "build.nvidia.com advertises free serverless APIs for development (seen 2026-12-06); exact limits not shown",
+      "limitsSource": "build.nvidia.com advertises free serverless APIs for development (seen 2026-12-06); exact limits not shown. doctor 2026-12-06: HTTP 404 model not found"
       "checked": "2026-12-06",
       "verified": false
     },
