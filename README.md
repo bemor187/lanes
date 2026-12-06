@@ -64,7 +64,7 @@ node .lanes/lanes.mjs route board   # see your models
 
 Then turn on the referee: **GitHub > Settings > Branches > protect `main` > Require status checks > "Lanes / check"**.
 
-The installer copies `.lanes/lanes.mjs`, `.lanes/config.json`, `.lanes/models.example.json` and `.github/workflows/lanes.yml`, adds the Lanes rules to your `AGENTS.md` (or creates it), points `CLAUDE.md` at it, and adds a `HANDOFF.md`. It's safe to re-run, and it leaves the rest of your files alone.
+The installer copies `.lanes/lanes.mjs`, `.lanes/config.json`, `.lanes/models.example.json`, `.lanes/router.mjs`, `.lanes/providers.json`, `.lanes/keys.env.example` and `.github/workflows/lanes.yml`, adds the Lanes rules to your `AGENTS.md` (or creates it), points `CLAUDE.md` at it, and adds a `HANDOFF.md`. It's safe to re-run, and it leaves the rest of your files alone. Provider keys and `.lanes/state/` stay out of git.
 
 ## The router
 
@@ -145,6 +145,24 @@ The same settings work as environment variables, so a brain repo doesn't need a 
 ### Play fair
 
 Lanes stretches usage by routing work across the providers and local models you have, not by getting around anyone's limits. Use your own accounts the way each provider's terms allow. The cheapest way to get more is more local compute, and that's what `route wake` is for.
+
+## Free-model router: `.lanes/router.mjs`
+
+`route` above picks a model and runs a command. `.lanes/router.mjs` is the other half: it calls free chat APIs (Groq, Cerebras, Gemini, SambaNova, Cloudflare, Mistral, DeepSeek, xAI, NVIDIA, Hugging Face) and local Ollama, stays inside each free quota, and falls back when a call fails. OpenRouter is a paid account and is left out for now; add that provider back later. Scores start as priors and become learned scores after `rate`. A model that keeps failing a task loses that task. One that fails overall is benched.
+
+```bash
+cp .lanes/keys.env.example .lanes/keys.env      # paste keys (gitignored)
+node .lanes/router.mjs keys                      # which providers are live
+node .lanes/router.mjs sync                      # pull live model lists + context sizes
+node .lanes/router.mjs doctor                    # one tiny real call per provider
+node .lanes/router.mjs ask --task code "write a debounce in JS"
+node .lanes/router.mjs rate <run-id> good        # feedback drives the scores
+node .lanes/router.mjs board                     # writes MODELS.md
+```
+
+Tasks: `code`, `reason`, `write`, `summarize`, `extract`, `classify`, `chat`. Use `--private` for anything secret: it routes only to providers that don't keep data (local models). `MODELS.md` labels each score `prior` or `learned`.
+
+The installer also copies `router.mjs`, `providers.json` and `keys.env.example`, and adds `.lanes/keys.env`, `.lanes/state/` and `.lanes/providers.local.json` to `.gitignore`.
 
 ## Claims: keeping parallel agents out of each other's code
 

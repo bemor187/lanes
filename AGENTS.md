@@ -26,4 +26,5 @@ If a command fails for a reason you don't understand, stop and say so. Don't wor
 - Everything is zero-dependency Node (18+). Don't add npm packages.
 - The CLI is one file: `.lanes/lanes.mjs`. Keep it that way so installing Lanes stays a copy.
 - Tests: `node test/run-tests.mjs`. They spin up a bare git remote and fake agent clones. All tests must pass before a PR.
+- The model router is `.lanes/router.mjs` (also one file, zero deps). Tests: `node test/router-tests.mjs`.
 - The benchmark harness lives in `bench/`. See `bench/README.md`.
