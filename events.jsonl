@@ -8,3 +8,4 @@
 {"ts":"2026-12-05T20:43:24.803Z","agent":"grok","type":"claim","id":"evals","title":"route eval","paths":[".lanes/lanes.mjs",".lanes/evals","README.md","test/run-tests.mjs"]}
 {"ts":"2026-12-06T15:26:31.370Z","agent":"grok","type":"claim","id":"router-live","title":"Router go-live","paths":[".lanes/providers.json","MODELS.md","HANDOFF.md"]}
 {"ts":"2026-12-06T15:33:10.486Z","agent":"grok","type":"release","ids":["router-live"]}
+{"ts":"2026-12-06T15:33:15.059Z","agent":"grok","type":"claim","id":"router-live","title":"Router go-live","paths":[".lanes/providers.json","MODELS.md","HANDOFF.md","test/router-tests.mjs",".gitignore","AGENTS.md","scripts/install.mjs","README.md"]}
