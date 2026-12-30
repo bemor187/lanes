@@ -89,6 +89,17 @@
       ],
       "status": "active",
       "claimedAt": "2026-12-06T15:33:15.059Z"
+    },
+    {
+      "id": "agent-claims",
+      "agent": "claude",
+      "title": "Agent file-claim rules",
+      "paths": [
+        "AGENT_CLAIMS.md",
+        "CLAUDE.md"
+      ],
+      "status": "active",
+      "claimedAt": "2026-12-30T18:16:56.012Z"
     }
   ]
 }
