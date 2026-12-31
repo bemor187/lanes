@@ -231,6 +231,10 @@ node bench/run.mjs                     # Claude Code vs Grok Build vs Codex
 - **Overlap detection is conservative.** When two globs might overlap, Lanes says they do.
 - **Real-model Truce results are pending.**
 
+## Research
+
+How often do agents follow the claim rules, and which cheap checks catch it when they don't? [`docs/COORDINATION.md`](docs/COORDINATION.md) explains the claim-by-comment rule, the claim board, the router's scoring, and the research questions. [`research/claim-audit/claim_audit.py`](research/claim-audit/claim_audit.py) checks a repo's issue and PR comments and commits for claims and rule breaks, and [`evidence/`](evidence/README.md) has its first results on real history, anonymized for private repos. The controlled benchmark is [`docs/RESEARCH.md`](docs/RESEARCH.md).
+
 ## License
 
 MIT

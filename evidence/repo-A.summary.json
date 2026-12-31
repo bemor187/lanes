@@ -1,0 +1,25 @@
+{
+  "repo": "repo-A",
+  "fetched_at": "2026-12-31T19:31:38Z",
+  "threads": 20,
+  "comments_scanned": 23,
+  "pulls": 11,
+  "claim_events": {
+    "claim": 13,
+    "direct_push": 2,
+    "handed_to_pr": 8,
+    "open_claim": 1,
+    "released": 1
+  },
+  "claims": 13,
+  "agents_named_in_claims": 1,
+  "file_changes_checked": 26,
+  "file_change_results": {
+    "claimed": 17,
+    "missing_claim": 9
+  },
+  "rule_breaks": 9,
+  "rule_break_rate": 0.346,
+  "shared_files_exempt": 1,
+  "anonymized": true
+}

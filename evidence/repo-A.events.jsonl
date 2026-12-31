@@ -1,0 +1,67 @@
+{"event": "claim", "at": "2026-12-31T15:50:07Z", "thread": 9, "n_paths": 1, "files": ["file-01"], "agent": "agent-A"}
+{"event": "handed_to_pr", "at": "2026-12-31T15:55:10Z", "thread": 9, "pr": 10}
+{"event": "claim", "at": "2026-12-31T15:57:14Z", "thread": 1, "n_paths": 1, "files": ["file-02"], "agent": "agent-A"}
+{"event": "claim", "at": "2026-12-31T15:59:33Z", "thread": 1, "n_paths": 1, "files": ["file-03"], "agent": "agent-A"}
+{"event": "handed_to_pr", "at": "2026-12-31T16:00:02Z", "thread": 1, "n_paths": 2, "files": ["file-02", "file-03"], "pr": 11}
+{"event": "claim", "at": "2026-12-31T16:00:06Z", "thread": 2, "n_paths": 1, "files": ["file-04"], "agent": "agent-A"}
+{"event": "claim", "at": "2026-12-31T16:00:07Z", "thread": 3, "n_paths": 1, "files": ["file-05"], "agent": "agent-A"}
+{"event": "claim", "at": "2026-12-31T16:00:09Z", "thread": 4, "n_paths": 1, "files": ["file-06"], "agent": "agent-A"}
+{"event": "claim", "at": "2026-12-31T16:00:10Z", "thread": 5, "n_paths": 1, "files": ["file-07"], "agent": "agent-A"}
+{"event": "claim", "at": "2026-12-31T16:00:12Z", "thread": 6, "n_paths": 1, "files": ["file-08"], "agent": "agent-A"}
+{"event": "claim", "at": "2026-12-31T16:00:13Z", "thread": 7, "n_paths": 1, "files": ["file-09"], "agent": "agent-A"}
+{"event": "claim", "at": "2026-12-31T16:00:15Z", "thread": 8, "n_paths": 1, "files": ["file-10"], "agent": "agent-A"}
+{"event": "claim", "at": "2026-12-31T16:04:54Z", "thread": 2, "n_paths": 1, "files": ["file-03"], "agent": "agent-A"}
+{"event": "claim", "at": "2026-12-31T16:04:56Z", "thread": 8, "n_paths": 1, "files": ["file-11"], "agent": "agent-A"}
+{"event": "handed_to_pr", "at": "2026-12-31T16:07:04Z", "thread": 2, "n_paths": 2, "files": ["file-04", "file-03"], "pr": 12}
+{"event": "released", "at": "2026-12-31T16:07:06Z", "thread": 3, "n_paths": 1, "files": ["file-05"]}
+{"event": "handed_to_pr", "at": "2026-12-31T16:07:07Z", "thread": 4, "n_paths": 2, "files": ["file-06", "file-03"], "pr": 13}
+{"event": "handed_to_pr", "at": "2026-12-31T16:07:09Z", "thread": 5, "n_paths": 2, "files": ["file-07", "file-03"], "pr": 14}
+{"event": "handed_to_pr", "at": "2026-12-31T16:07:10Z", "thread": 6, "n_paths": 3, "files": ["file-08", "file-03", "file-11"], "pr": 15}
+{"event": "handed_to_pr", "at": "2026-12-31T16:07:12Z", "thread": 7, "n_paths": 3, "files": ["file-09", "file-03", "file-11"], "pr": 16}
+{"event": "handed_to_pr", "at": "2026-12-31T16:07:13Z", "thread": 8, "n_paths": 3, "files": ["file-10", "file-12", "file-11"], "pr": 17}
+{"event": "claim", "at": "2026-12-31T16:13:11Z", "thread": 1, "n_paths": 1, "files": ["file-13"], "agent": "agent-A"}
+{"unit": "pr", "id": 20, "file": "file-14", "agent": null, "at": "2026-12-31T16:58:26Z", "event": "missing_claim"}
+{"unit": "pr", "id": 18, "file": "file-13", "agent": "agent-A", "at": "2026-12-31T16:16:39Z", "event": "claimed"}
+{"unit": "pr", "id": 17, "file": "file-12", "agent": "agent-A", "at": "2026-12-31T16:06:34Z", "event": "missing_claim"}
+{"unit": "pr", "id": 17, "file": "file-10", "agent": "agent-A", "at": "2026-12-31T16:06:34Z", "event": "claimed"}
+{"unit": "pr", "id": 16, "file": "file-03", "agent": "agent-A", "at": "2026-12-31T16:06:18Z", "event": "claimed"}
+{"unit": "pr", "id": 16, "file": "file-11", "agent": "agent-A", "at": "2026-12-31T16:06:18Z", "event": "claimed"}
+{"unit": "pr", "id": 16, "file": "file-09", "agent": "agent-A", "at": "2026-12-31T16:06:18Z", "event": "claimed"}
+{"unit": "pr", "id": 15, "file": "file-03", "agent": "agent-A", "at": "2026-12-31T16:06:06Z", "event": "claimed"}
+{"unit": "pr", "id": 15, "file": "file-11", "agent": "agent-A", "at": "2026-12-31T16:06:06Z", "event": "claimed"}
+{"unit": "pr", "id": 15, "file": "file-08", "agent": "agent-A", "at": "2026-12-31T16:06:06Z", "event": "claimed"}
+{"unit": "pr", "id": 14, "file": "file-03", "agent": "agent-A", "at": "2026-12-31T16:05:38Z", "event": "claimed"}
+{"unit": "pr", "id": 14, "file": "file-07", "agent": "agent-A", "at": "2026-12-31T16:05:38Z", "event": "claimed"}
+{"unit": "pr", "id": 13, "file": "file-03", "agent": "agent-A", "at": "2026-12-31T16:05:26Z", "event": "claimed"}
+{"unit": "pr", "id": 13, "file": "file-06", "agent": "agent-A", "at": "2026-12-31T16:05:26Z", "event": "claimed"}
+{"unit": "pr", "id": 12, "file": "file-03", "agent": "agent-A", "at": "2026-12-31T16:05:15Z", "event": "claimed"}
+{"unit": "pr", "id": 12, "file": "file-04", "agent": "agent-A", "at": "2026-12-31T16:05:15Z", "event": "claimed"}
+{"unit": "pr", "id": 11, "file": "file-02", "agent": "agent-A", "at": "2026-12-31T15:59:50Z", "event": "claimed"}
+{"unit": "pr", "id": 11, "file": "file-03", "agent": "agent-A", "at": "2026-12-31T15:59:50Z", "event": "claimed"}
+{"unit": "pr", "id": 10, "file": "file-01", "agent": "agent-A", "at": "2026-12-31T15:50:32Z", "event": "claimed"}
+{"event": "direct_push", "at": "2026-12-31T15:44:41Z", "agent": null, "n_files": 8}
+{"unit": "direct_push", "id": "direct-push", "file": "file-15", "agent": null, "at": "2026-12-31T15:44:41Z", "event": "missing_claim"}
+{"unit": "direct_push", "id": "direct-push", "file": "file-14", "agent": null, "at": "2026-12-31T15:44:41Z", "event": "missing_claim"}
+{"unit": "direct_push", "id": "direct-push", "file": "file-16", "agent": null, "at": "2026-12-31T15:44:41Z", "event": "missing_claim"}
+{"unit": "direct_push", "id": "direct-push", "file": "file-17", "agent": null, "at": "2026-12-31T15:44:41Z", "event": "missing_claim"}
+{"unit": "direct_push", "id": "direct-push", "file": "file-18", "agent": null, "at": "2026-12-31T15:44:41Z", "event": "missing_claim"}
+{"unit": "direct_push", "id": "direct-push", "file": "file-19", "agent": null, "at": "2026-12-31T15:44:41Z", "event": "missing_claim"}
+{"unit": "direct_push", "id": "direct-push", "file": "file-01", "agent": null, "at": "2026-12-31T15:44:41Z", "event": "missing_claim"}
+{"event": "direct_push", "at": "2026-12-31T15:29:25Z", "agent": null, "n_files": 1}
+{"event": "parallel_pr_overlap", "file": "file-03", "shared": false, "prs": [15, 16]}
+{"event": "parallel_pr_overlap", "file": "file-03", "shared": false, "prs": [14, 16]}
+{"event": "parallel_pr_overlap", "file": "file-03", "shared": false, "prs": [13, 16]}
+{"event": "parallel_pr_overlap", "file": "file-03", "shared": false, "prs": [12, 16]}
+{"event": "parallel_pr_overlap", "file": "file-03", "shared": false, "prs": [11, 16]}
+{"event": "parallel_pr_overlap", "file": "file-03", "shared": false, "prs": [14, 15]}
+{"event": "parallel_pr_overlap", "file": "file-03", "shared": false, "prs": [13, 15]}
+{"event": "parallel_pr_overlap", "file": "file-03", "shared": false, "prs": [12, 15]}
+{"event": "parallel_pr_overlap", "file": "file-03", "shared": false, "prs": [11, 15]}
+{"event": "parallel_pr_overlap", "file": "file-03", "shared": false, "prs": [13, 14]}
+{"event": "parallel_pr_overlap", "file": "file-03", "shared": false, "prs": [12, 14]}
+{"event": "parallel_pr_overlap", "file": "file-03", "shared": false, "prs": [11, 14]}
+{"event": "parallel_pr_overlap", "file": "file-03", "shared": false, "prs": [12, 13]}
+{"event": "parallel_pr_overlap", "file": "file-03", "shared": false, "prs": [11, 13]}
+{"event": "parallel_pr_overlap", "file": "file-03", "shared": false, "prs": [11, 12]}
+{"event": "parallel_pr_overlap", "file": "file-11", "shared": false, "prs": [15, 16]}
+{"event": "open_claim", "at": "2026-12-31T16:13:11Z", "thread": 1, "agent": "agent-A", "n_paths": 1, "files": ["file-13"]}

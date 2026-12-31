@@ -1,0 +1,30 @@
+{
+  "repo": "bemor187/lanes",
+  "fetched_at": "2026-12-31T19:48:03Z",
+  "threads": 8,
+  "comments_scanned": 4,
+  "pulls": 6,
+  "claim_events": {
+    "claim": 1,
+    "open_claim": 1,
+    "waiting": 1
+  },
+  "claims": 1,
+  "agents_named_in_claims": 1,
+  "file_changes_checked": 35,
+  "file_change_results": {
+    "claimed": 3,
+    "missing_claim": 32
+  },
+  "rule_breaks": 32,
+  "rule_break_rate": 0.914,
+  "lanes_board": {
+    "board_events": 14,
+    "file_results_per_pr": {
+      "board_claimed": 31,
+      "board_missing_claim": 4
+    },
+    "shared_file_changes_exempt": 10
+  },
+  "shared_files_exempt": 1
+}

@@ -1,0 +1,19 @@
+{
+  "repo": "repo-B",
+  "fetched_at": "2026-12-31T19:38:35Z",
+  "threads": 54,
+  "comments_scanned": 43,
+  "pulls": 36,
+  "claim_events": {
+    "direct_push": 4
+  },
+  "claims": 0,
+  "agents_named_in_claims": 0,
+  "file_changes_checked": 0,
+  "file_change_results": {},
+  "rule_breaks": 0,
+  "rule_break_rate": null,
+  "since": "2026-12-30T18:28:33Z",
+  "shared_files_exempt": 7,
+  "anonymized": true
+}
