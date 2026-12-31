@@ -10,3 +10,4 @@
 {"ts":"2026-12-06T15:33:10.486Z","agent":"grok","type":"release","ids":["router-live"]}
 {"ts":"2026-12-06T15:33:15.059Z","agent":"grok","type":"claim","id":"router-live","title":"Router go-live","paths":[".lanes/providers.json","MODELS.md","HANDOFF.md","test/router-tests.mjs",".gitignore","AGENTS.md","scripts/install.mjs","README.md"]}
 {"ts":"2026-12-30T18:16:56.012Z","agent":"claude","type":"claim","id":"agent-claims","title":"Agent file-claim rules","paths":["AGENT_CLAIMS.md","CLAUDE.md"]}
+{"ts":"2026-12-31T15:21:37.480Z","agent":"claude","type":"claim","id":"research-harness","title":"Research write-up and repeat-run harness","paths":["docs/RESEARCH.md","bench/repeat.mjs","bench/README.md"]}
