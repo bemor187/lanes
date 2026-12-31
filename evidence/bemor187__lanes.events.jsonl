@@ -1,0 +1,57 @@
+{"event": "claim", "at": "2026-12-31T15:21:30Z", "thread": 7, "paths": ["docs/RESEARCH.md", "bench/repeat.mjs", "bench/README.md"], "agent": "claude"}
+{"event": "waiting", "at": "2026-12-31T15:24:05Z", "thread": 5, "paths": ["README.md"], "agent": "claude"}
+{"event": "board_claim", "at": "2026-11-30T22:15:23Z", "agent": "grok", "board_id": "headless-flags", "paths": ["bench/agents.json", "bench/README.md", "README.md", "PROMOTION.md", "HANDOFF.md"]}
+{"event": "board_release", "at": "2026-11-30T22:20:58Z", "agent": "grok", "ids": ["headless-flags"]}
+{"event": "board_claim", "at": "2026-11-30T22:21:02Z", "agent": "grok", "board_id": "headless-flags", "paths": ["bench/agents.json", "bench/README.md", "README.md", "PROMOTION.md", "HANDOFF.md", "test/run-tests.mjs"]}
+{"event": "board_release", "at": "2026-11-30T22:30:33Z", "agent": "grok", "ids": ["headless-flags"]}
+{"event": "board_claim", "at": "2026-12-05T14:29:14Z", "agent": "claude", "board_id": "router", "paths": ["test/run-tests.mjs", "README.md", "docs", "scripts/install.mjs", ".gitignore", "PROMOTION.md"]}
+{"event": "board_release", "at": "2026-12-05T20:38:52Z", "agent": "claude", "ids": ["router"]}
+{"event": "board_claim", "at": "2026-12-05T20:43:24Z", "agent": "grok", "board_id": "evals", "paths": [".lanes/lanes.mjs", ".lanes/evals", "README.md", "test/run-tests.mjs"]}
+{"event": "board_claim", "at": "2026-12-06T15:26:31Z", "agent": "grok", "board_id": "router-live", "paths": [".lanes/providers.json", "MODELS.md", "HANDOFF.md"]}
+{"event": "board_release", "at": "2026-12-06T15:33:10Z", "agent": "grok", "ids": ["router-live"]}
+{"event": "board_claim", "at": "2026-12-06T15:33:15Z", "agent": "grok", "board_id": "router-live", "paths": [".lanes/providers.json", "MODELS.md", "HANDOFF.md", "test/router-tests.mjs", ".gitignore", "AGENTS.md", "scripts/install.mjs", "README.md"]}
+{"event": "board_claim", "at": "2026-12-30T18:16:56Z", "agent": "claude", "board_id": "agent-claims", "paths": ["AGENT_CLAIMS.md", "CLAUDE.md"]}
+{"event": "board_claim", "at": "2026-12-31T15:21:37Z", "agent": "claude", "board_id": "research-harness", "paths": ["docs/RESEARCH.md", "bench/repeat.mjs", "bench/README.md"]}
+{"event": "board_release", "at": "2026-12-31T15:30:26Z", "agent": "claude", "ids": ["research-harness"]}
+{"unit": "pr", "id": 8, "file": "bench/README.md", "agent": "claude", "at": "2026-12-31T15:23:52Z", "event": "claimed"}
+{"unit": "pr", "id": 8, "file": "bench/repeat.mjs", "agent": "claude", "at": "2026-12-31T15:23:52Z", "event": "claimed"}
+{"unit": "pr", "id": 8, "file": "docs/RESEARCH.md", "agent": "claude", "at": "2026-12-31T15:23:52Z", "event": "claimed"}
+{"unit": "pr", "id": 6, "file": "AGENT_CLAIMS.md", "agent": "claude", "at": "2026-12-30T18:17:10Z", "event": "missing_claim"}
+{"unit": "pr", "id": 6, "file": "CLAUDE.md", "agent": "claude", "at": "2026-12-30T18:17:10Z", "event": "missing_claim"}
+{"unit": "pr", "id": 5, "file": ".gitignore", "agent": "grok", "at": "2026-12-06T15:51:48Z", "event": "missing_claim"}
+{"unit": "pr", "id": 5, "file": ".lanes/keys.env.example", "agent": "grok", "at": "2026-12-06T15:51:48Z", "event": "missing_claim"}
+{"unit": "pr", "id": 5, "file": ".lanes/providers.json", "agent": "grok", "at": "2026-12-06T15:51:48Z", "event": "missing_claim"}
+{"unit": "pr", "id": 5, "file": ".lanes/router.mjs", "agent": "grok", "at": "2026-12-06T15:51:48Z", "event": "missing_claim"}
+{"unit": "pr", "id": 5, "file": "AGENTS.md", "agent": "grok", "at": "2026-12-06T15:51:48Z", "event": "missing_claim"}
+{"unit": "pr", "id": 5, "file": "MODELS.md", "agent": "grok", "at": "2026-12-06T15:51:48Z", "event": "missing_claim"}
+{"unit": "pr", "id": 5, "file": "README.md", "agent": "grok", "at": "2026-12-06T15:51:48Z", "event": "missing_claim"}
+{"unit": "pr", "id": 5, "file": "scripts/install.mjs", "agent": "grok", "at": "2026-12-06T15:51:48Z", "event": "missing_claim"}
+{"unit": "pr", "id": 5, "file": "test/router-tests.mjs", "agent": "grok", "at": "2026-12-06T15:51:48Z", "event": "missing_claim"}
+{"unit": "pr", "id": 4, "file": ".lanes/evals/caption.json", "agent": "grok", "at": "2026-12-05T20:55:37Z", "event": "missing_claim"}
+{"unit": "pr", "id": 4, "file": ".lanes/evals/classify.json", "agent": "grok", "at": "2026-12-05T20:55:37Z", "event": "missing_claim"}
+{"unit": "pr", "id": 4, "file": ".lanes/evals/code-review.json", "agent": "grok", "at": "2026-12-05T20:55:37Z", "event": "missing_claim"}
+{"unit": "pr", "id": 4, "file": ".lanes/evals/extract.json", "agent": "grok", "at": "2026-12-05T20:55:37Z", "event": "missing_claim"}
+{"unit": "pr", "id": 4, "file": ".lanes/evals/summarize.json", "agent": "grok", "at": "2026-12-05T20:55:37Z", "event": "missing_claim"}
+{"unit": "pr", "id": 4, "file": ".lanes/lanes.mjs", "agent": "grok", "at": "2026-12-05T20:55:37Z", "event": "missing_claim"}
+{"unit": "pr", "id": 4, "file": "README.md", "agent": "grok", "at": "2026-12-05T20:55:37Z", "event": "missing_claim"}
+{"unit": "pr", "id": 4, "file": "test/run-tests.mjs", "agent": "grok", "at": "2026-12-05T20:55:37Z", "event": "missing_claim"}
+{"unit": "pr", "id": 3, "file": ".lanes/lanes.mjs", "agent": "claude", "at": "2026-12-05T14:34:20Z", "event": "missing_claim"}
+{"unit": "pr", "id": 3, "file": ".lanes/models.example.json", "agent": "claude", "at": "2026-12-05T14:34:20Z", "event": "missing_claim"}
+{"unit": "pr", "id": 3, "file": "PROMOTION.md", "agent": "claude", "at": "2026-12-05T14:34:20Z", "event": "missing_claim"}
+{"unit": "pr", "id": 3, "file": "README.md", "agent": "claude", "at": "2026-12-05T14:34:20Z", "event": "missing_claim"}
+{"unit": "pr", "id": 3, "file": "docs/BLUEPRINT.md", "agent": "claude", "at": "2026-12-05T14:34:20Z", "event": "missing_claim"}
+{"unit": "pr", "id": 3, "file": "docs/ROADMAP.md", "agent": "claude", "at": "2026-12-05T14:34:20Z", "event": "missing_claim"}
+{"unit": "pr", "id": 3, "file": "scripts/install.mjs", "agent": "claude", "at": "2026-12-05T14:34:20Z", "event": "missing_claim"}
+{"unit": "pr", "id": 3, "file": "test/run-tests.mjs", "agent": "claude", "at": "2026-12-05T14:34:20Z", "event": "missing_claim"}
+{"unit": "pr", "id": 1, "file": "README.md", "agent": "grok", "at": "2026-11-30T22:16:00Z", "event": "missing_claim"}
+{"unit": "pr", "id": 1, "file": "bench/README.md", "agent": "grok", "at": "2026-11-30T22:16:00Z", "event": "missing_claim"}
+{"unit": "pr", "id": 1, "file": "bench/agents.json", "agent": "grok", "at": "2026-11-30T22:16:00Z", "event": "missing_claim"}
+{"unit": "pr", "id": 1, "file": "PROMOTION.md", "agent": "grok", "at": "2026-11-30T22:16:00Z", "event": "missing_claim"}
+{"unit": "pr", "id": 1, "file": "test/run-tests.mjs", "agent": "grok", "at": "2026-11-30T22:24:25Z", "event": "missing_claim"}
+{"event": "parallel_pr_overlap", "file": "HANDOFF.md", "shared": true, "prs": [5, 8]}
+{"event": "parallel_pr_overlap", "file": "HANDOFF.md", "shared": true, "prs": [4, 8]}
+{"event": "parallel_pr_overlap", "file": "HANDOFF.md", "shared": true, "prs": [5, 6]}
+{"event": "parallel_pr_overlap", "file": "HANDOFF.md", "shared": true, "prs": [4, 6]}
+{"event": "parallel_pr_overlap", "file": "HANDOFF.md", "shared": true, "prs": [4, 5]}
+{"event": "parallel_pr_overlap", "file": "README.md", "shared": false, "prs": [4, 5]}
+{"event": "open_claim", "at": "2026-12-31T15:21:30Z", "thread": 7, "agent": "claude", "paths": ["docs/RESEARCH.md", "bench/repeat.mjs", "bench/README.md"]}
