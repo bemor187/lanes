@@ -110,8 +110,9 @@
         "bench/repeat.mjs",
         "bench/README.md"
       ],
-      "status": "active",
-      "claimedAt": "2026-12-31T15:21:37.480Z"
+      "status": "released",
+      "claimedAt": "2026-12-31T15:21:37.480Z",
+      "releasedAt": "2026-12-31T15:30:26.141Z"
     }
   ]
 }
