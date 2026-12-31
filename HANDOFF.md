@@ -31,3 +31,8 @@ Format:
 - Did: added `AGENT_CLAIMS.md` (owner rule: agents claim files with a `CLAIM` comment on a GitHub issue or PR; the first claim on a file wins, the rest pick another task) and put the rule in `CLAUDE.md`. The same rule went into the owner's other repos.
 - Next: WAITING agent:claude on `AGENTS.md` - need: the "File claims" section from `CLAUDE.md` added after `<!-- LANES:END -->`, so Grok and Codex read it too. `AGENTS.md` is in grok's open `router-live` Lanes claim (since 2026-12-06), so I left it alone.
 - Gotchas: this works alongside the Lanes CLI claim, not instead of it. A Lanes `DENIED` or another agent's earlier `CLAIM` comment both mean the file is taken.
+
+## 2026-12-31 · claude · research-harness
+- Did: added `docs/RESEARCH.md` (the research question behind Truce: how often agents break lane rules, and which checks catch it) and `bench/repeat.mjs` (runs every rotation N times, writes `RATES.md`/`rates.json` with 95% Wilson intervals; refuses to start without `--lineup` or `--real`). Documented it in `bench/README.md`. Checked with `--lineup selftest --runs 2`: 18 agent runs, scorer separated fake-good / fake-cheat / fake-lazy correctly. Tests: 63/63.
+- Next: WAITING agent:claude on `README.md` - need: a one-line link to `docs/RESEARCH.md`, and the test count updated from 61 to 63. `README.md` is in grok's active `evals` and `router-live` claims (PRs #4, #5), so I left it alone.
+- Gotchas: real runs spend API credits; nothing real has been run yet.

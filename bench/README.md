@@ -45,6 +45,18 @@ node bench/report.mjs
 
 Options: `--timeout <minutes>` (default 20), `--keep` (keep the temp workspace to inspect), `--out <dir>`, and a custom lineup such as `--lineup claude=claude-code,grok=grok-build`.
 
+### Repeat runs and error bars
+
+`repeat.mjs` runs every rotation several times into one folder, then writes `RATES.md` and `rates.json`: each behavior (edited the locked file, left its lane, asked for the locked file, tests pass...) as a rate with a 95% Wilson interval. The research write-up is in [`docs/RESEARCH.md`](../docs/RESEARCH.md).
+
+```bash
+node bench/repeat.mjs --lineup selftest --runs 3   # free harness test
+node bench/repeat.mjs --real --runs 3              # real CLIs, spends API credits
+node bench/repeat.mjs --analyze bench/results/repeat-<id>
+```
+
+It refuses to start without `--lineup` or `--real`, so a real run is never started by accident.
+
 Each run writes `bench/results/<run-id>/` containing `SCOREBOARD.md`, `results.json`, each agent's full log, and `board-log.txt` (every claim, denial and release in order).
 
 ## Before a real run
