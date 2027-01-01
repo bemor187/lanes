@@ -273,6 +273,27 @@ console.log('router');
   const rec = fs.readFileSync(path.join(RD, '.lanes/state/results.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   ok(rec.every((x) => x.id && x.actor && /^route\.\w+$/.test(x.type) && /Z$/.test(x.ts)) && new Set(rec.map((x) => x.id)).size === rec.length, 'log records carry unique id, actor, type and a UTC ts');
 
+  // bad numeric flags (issue #11)
+  const logFile = path.join(RD, '.lanes/state/results.jsonl');
+  const logBefore = fs.readFileSync(logFile, 'utf8');
+  for (const val of ['abc', '-3', '2.5', '0']) {
+    r = route(['pick', '--task', 'code', '--n', val]);
+    ok(r.status === 2 && /Bad --n/.test(r.stderr), `pick --n ${val} exits 2 and names the flag`);
+  }
+  for (const val of ['abc', '0', '-1', '1.5']) {
+    r = route(['run', '--task', 'ordered', '--tries', val], 'node -e 0');
+    ok(r.status === 2 && /Bad --tries/.test(r.stderr), `run --tries ${val} exits 2 and names the flag`);
+  }
+  for (const val of ['abc', '-1', 'Infinity', '']) {
+    r = route(['record', 'solo', 'pass', '--secs', val]);
+    ok(r.status === 2 && /Bad --secs/.test(r.stderr), `record --secs "${val}" exits 2 and names the flag`);
+  }
+  ok(fs.readFileSync(logFile, 'utf8') === logBefore, 'bad --secs writes nothing to the results log');
+  r = route(['pick', '--task', 'code', '--n', '2', '--json']);
+  ok(r.status === 0 && JSON.parse(r.stdout).length === 2, 'valid --n 2 still picks two models');
+  ok(route(['run', '--task', 'ordered', '--tries', '1'], 'node -e 0').status === 0, 'valid --tries still works');
+  ok(route(['record', 'solo', 'pass', '--secs', '0']).status === 0 && route(['record', 'solo', 'pass', '--secs', '1.5']).status === 0, 'valid --secs values still record');
+
   // bindings from a brain repo, with the registry layered on top
   const brain = path.join(tmp, 'brain.json');
   fs.writeFileSync(brain, JSON.stringify({ backends: { loc: { provider: 'lmstudio', cost_tier: 'free' }, cloud: { provider: 'grok', cost_tier: 'credits' } }, bots: { ink: { preferred: 'loc', fallback: 'cloud' } } }));

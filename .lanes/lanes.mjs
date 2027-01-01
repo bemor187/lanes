@@ -638,9 +638,32 @@ function modelEnv(info, task) {
   };
 }
 
+function usageError(message) {
+  const err = new Error(message);
+  err.code = 'USAGE';
+  return err;
+}
+
+function intFlag(flags, name, def) {
+  const raw = flags[name];
+  if (raw === undefined) return def;
+  const s = typeof raw === 'string' ? raw.trim() : '';
+  if (!/^\d+$/.test(s) || Number(s) < 1) throw usageError(`Bad --${name} "${raw === true ? '' : raw}". Use a whole number of 1 or more.`);
+  return Number(s);
+}
+
+function secsFlag(flags) {
+  const raw = flags.secs;
+  if (raw === undefined) return null;
+  const s = typeof raw === 'string' ? raw.trim() : '';
+  const n = s === '' ? NaN : Number(s);
+  if (!Number.isFinite(n) || n < 0) throw usageError(`Bad --secs "${raw === true ? '' : raw}". Use a finite number of 0 or more.`);
+  return n;
+}
+
 function cmdRoutePick(R, flags) {
   const task = flags.task || null;
-  const n = Math.max(1, Number(flags.n) || 1);
+  const n = intFlag(flags, 'n', 1);
   const { usable, blocked } = rankModels(R, task);
   if (!usable.length) throw noModel(task, blocked);
   const picks = usable.slice(0, n).map(describeModel);
@@ -652,7 +675,7 @@ function cmdRoutePick(R, flags) {
 function cmdRouteRun(R, flags, command) {
   if (!command.length) throw new Error('Usage: lanes route run --task <task> [--verify "<cmd>"] [--tries 3] -- <command with {model} {baseUrl} {cmd} ...>');
   const task = flags.task || null;
-  const tries = Math.max(1, Number(flags.tries) || 3);
+  const tries = intFlag(flags, 'tries', 3);
   const template = command.length === 1 ? command[0] : command.map((a) => (/[\s"'$`]/.test(a) ? `'${a.replace(/'/g, `'\\''`)}'` : a)).join(' ');
   const tried = new Set();
   let lastCode = 4;
@@ -712,9 +735,10 @@ function cmdRouteRecord(R, pos, flags) {
   const [id, outcome] = pos;
   requireModel(R, id);
   if (!['pass', 'fail'].includes(outcome)) throw new Error('Usage: lanes route record <model> pass|fail [--task t] [--secs n] [--reverted] [--note "..."]');
+  const secs = secsFlag(flags);
   const final = flags.reverted ? 'fail' : outcome;
   const note = flags.reverted ? ['reverted by a human', flags.note].filter((x) => typeof x === 'string').join('; ') : flags.note;
-  appendLog(R, { model: id, task: flags.task || null, outcome: final, ...(flags.secs ? { secs: Number(flags.secs) } : {}), ...(typeof note === 'string' ? { note } : {}) });
+  appendLog(R, { model: id, task: flags.task || null, outcome: final, ...(secs !== null ? { secs } : {}), ...(typeof note === 'string' ? { note } : {}) });
   out(`Recorded ${final} for ${id}.`);
   return 0;
 }
@@ -848,7 +872,7 @@ export { globToRegex, globsOverlap, matches, runCheck, runAudit, fromBindings, m
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('lanes.mjs')) {
   const fail = (e) => {
     process.stderr.write((e.code === 'DENIED' ? '' : 'lanes: ') + e.message + '\n');
-    process.exitCode = e.code === 'DENIED' ? 3 : e.code === 'NOMODEL' ? 4 : 1;
+    process.exitCode = e.code === 'DENIED' ? 3 : e.code === 'NOMODEL' ? 4 : e.code === 'USAGE' ? 2 : 1;
   };
   try {
     const r = main();
