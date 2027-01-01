@@ -46,3 +46,8 @@ Format:
 - Did: added a Troubleshooting section to README.md using the exact CLI messages (unknown agent, DENIED, no models to route to, no model available, not a git repository, Windows DEP0190 warning).
 - Next: none.
 - Gotchas: none.
+
+## 2027-01-01 · freebuff · issue-2
+- Did: on Windows, bench/run.mjs now passes one pre-quoted command line to spawn instead of a shell args array, so Node no longer prints DEP0190 and args with spaces, quotes or cmd metacharacters stay one argument. Added 2 tests; `node test/run-tests.mjs` passed 68/68.
+- Next: none.
+- Gotchas: none.

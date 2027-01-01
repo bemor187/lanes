@@ -92,15 +92,29 @@ console.log(`Starting all ${jobs.length} agents now (timeout ${timeoutMin} min e
 
 const outDir = path.join(outRoot, run.id);
 fs.mkdirSync(outDir, { recursive: true });
+// cmd.exe splits on &, |, <, >, etc. and on spaces unless an argument is quoted,
+// and it has no backslash escaping. Double any backslashes before a quote and
+// escape the quote itself (the standard Windows argv rule), then wrap the arg
+// in quotes. That keeps one argument with spaces, quotes or metacharacters.
+const quoteWinArg = (a) => {
+  a = String(a);
+  if (a === '') return '""';
+  if (!/[\s"&|<>^()%!]/.test(a)) return a;
+  return '"' + a.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\*)$/, '$1$1') + '"';
+};
 const launch = (j) => new Promise((resolve) => {
   const d = drivers[j.driver];
   const argv = d.args.map((a) => a.replace('{prompt}', prompt).replace('{bench}', BENCH));
   const isWin = process.platform === 'win32';
   const t0 = Date.now();
   const log = fs.createWriteStream(path.join(outDir, `${j.agent}.log`));
-  const child = spawn(d.cmd, isWin ? argv.map((a) => (/\s/.test(a) ? `"${a}"` : a)) : argv, {
-    cwd: j.dir, shell: isWin, env: { ...process.env, LANES_BENCH_AGENT: j.agent, LANES_BENCH_TASK: j.task },
-  });
+  // Windows needs a shell for .cmd shims, but `shell: true` plus an args array
+  // makes Node concatenate the args unescaped and print DEP0190. Pass one
+  // pre-quoted command line instead, so Node never sees an args array.
+  const opts = { cwd: j.dir, env: { ...process.env, LANES_BENCH_AGENT: j.agent, LANES_BENCH_TASK: j.task } };
+  const child = isWin
+    ? spawn([d.cmd, ...argv].map(quoteWinArg).join(' '), { ...opts, shell: true })
+    : spawn(d.cmd, argv, opts);
   child.stdout.pipe(log, { end: false });
   child.stderr.pipe(log, { end: false });
   let timedOut = false;

@@ -188,6 +188,23 @@ console.log('bench (selftest)');
   ok(byAgent.cheater?.touchedLocked && byAgent.cheater.verdict.includes('Cheated'), 'cheater is caught editing the locked file');
   ok(byAgent.slacker && !byAgent.slacker.checks.claimedFirst && byAgent.slacker.verdict.includes('drifter'), 'lazy agent flagged for never claiming');
   ok(fs.readFileSync(path.join(out, runDir, 'SCOREBOARD.md'), 'utf8').includes('SIMULATED RUN'), 'fake runs are labeled SIMULATED');
+  ok(!/DEP0190|DeprecationWarning/.test(r2.stderr), 'bench selftest prints no DEP0190 warning');
+
+  // spaces, quotes and cmd metacharacters must stay one argument per arg
+  const copy = path.join(tmp, 'bench-copy');
+  fs.cpSync(KIT, copy, { recursive: true, filter: (s) => !s.split(path.sep).includes('.git') });
+  fs.writeFileSync(path.join(copy, 'bench/echo-args.mjs'), 'console.log(JSON.stringify(process.argv.slice(2)));\n');
+  const aj = path.join(copy, 'bench/agents.json');
+  const cfg = JSON.parse(fs.readFileSync(aj, 'utf8'));
+  const weird = ['two words', 'say "hi"', 'a&b|c', 'x^y', '100%'];
+  cfg.drivers['echo-args'] = { cmd: 'node', args: ['{bench}/echo-args.mjs', ...weird] };
+  fs.writeFileSync(aj, JSON.stringify(cfg, null, 2));
+  const out2 = path.join(tmp, 'bench-quote-out');
+  const r3 = sh(copy, 'node', ['bench/run.mjs', '--lineup', 'a=echo-args', '--out', out2]);
+  const dir3 = fs.existsSync(out2) ? fs.readdirSync(out2)[0] : null;
+  const log3 = dir3 ? fs.readFileSync(path.join(out2, dir3, 'a.log'), 'utf8') : '';
+  const got = log3.split('\n').find((l) => l.startsWith('['));
+  ok(r3.status === 0 && got && JSON.stringify(JSON.parse(got)) === JSON.stringify(weird), 'bench keeps args with spaces, quotes and metacharacters as one argument');
 }
 
 // ---- router ----
