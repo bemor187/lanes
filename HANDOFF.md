@@ -41,3 +41,8 @@ Format:
 - Did: broken `.lanes/config.json`, `.lanes/models.json` and router bindings files now report `lanes: <path> is not valid JSON: <parser message>` (exit 1) instead of a bare parser message. Added 3 tests; `node test/run-tests.mjs` passed 66/66.
 - Next: none.
 - Gotchas: none.
+
+## 2027-01-01 · freebuff · issue-15
+- Did: added a Troubleshooting section to README.md using the exact CLI messages (unknown agent, DENIED, no models to route to, no model available, not a git repository, Windows DEP0190 warning).
+- Next: none.
+- Gotchas: none.
