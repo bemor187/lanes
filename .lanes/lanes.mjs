@@ -59,11 +59,27 @@ const DEFAULTS = {
   shared: ['HANDOFF.md'],
 };
 
+function readJson(file, display = file) {
+  const raw = fs.readFileSync(file, 'utf8');
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    throw new Error(`${display} is not valid JSON: ${e.message}`);
+  }
+}
+
+// Show repo files as `.lanes/config.json` and other files by their real path.
+function displayPath(root, file) {
+  const rel = path.relative(root, file);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return file;
+  return rel.split(path.sep).join('/');
+}
+
 function loadConfig() {
   const root = git(['rev-parse', '--show-toplevel']);
   const file = path.join(root, '.lanes', 'config.json');
   let cfg = { ...DEFAULTS };
-  if (fs.existsSync(file)) cfg = { ...cfg, ...JSON.parse(fs.readFileSync(file, 'utf8')) };
+  if (fs.existsSync(file)) cfg = { ...cfg, ...readJson(file, '.lanes/config.json') };
   cfg.root = root;
   cfg.hasRemote = git(['remote', 'get-url', cfg.remote], { allowFail: true }) !== null;
   cfg.boardRef = cfg.hasRemote ? `refs/remotes/${cfg.remote}/${cfg.board}` : `refs/heads/${cfg.board}`;
@@ -488,7 +504,7 @@ function fromBindings(data) {
 function loadRouter() {
   const root = git(['rev-parse', '--show-toplevel'], { allowFail: true }) || process.cwd();
   const cfgFile = path.join(root, '.lanes', 'config.json');
-  const cfg = fs.existsSync(cfgFile) ? JSON.parse(fs.readFileSync(cfgFile, 'utf8')) : {};
+  const cfg = fs.existsSync(cfgFile) ? readJson(cfgFile, displayPath(root, cfgFile)) : {};
   const rc = { registry: '.lanes/models.json', state: '.lanes/state', log: null, bindings: null, commitState: false, ...(cfg.router || {}) };
   const abs = (p) => (p ? (path.isAbsolute(p) ? p : path.join(root, p)) : null);
   const reg = { models: {}, tasks: {}, machines: {}, policy: {} };
@@ -502,13 +518,13 @@ function loadRouter() {
   const bindings = abs(process.env.LANES_ROUTER_BINDINGS || rc.bindings);
   if (bindings) {
     if (!fs.existsSync(bindings)) throw new Error(`router.bindings points to ${bindings}, which doesn't exist.`);
-    layer(fromBindings(JSON.parse(fs.readFileSync(bindings, 'utf8'))));
+    layer(fromBindings(readJson(bindings, displayPath(root, bindings))));
     found = true;
   }
   // The registry is layered on top, so it can add quotas, commands and tags
   // to models that came from the bindings without editing that file.
   const registry = abs(process.env.LANES_ROUTER_REGISTRY || rc.registry);
-  if (fs.existsSync(registry)) { layer(JSON.parse(fs.readFileSync(registry, 'utf8'))); found = true; }
+  if (fs.existsSync(registry)) { layer(readJson(registry, displayPath(root, registry))); found = true; }
   if (!found) throw new Error(`No models to route to. Copy .lanes/models.example.json to ${rc.registry}, or set "router": {"bindings": "<path>"} in .lanes/config.json.`);
   const policy = { ...POLICY_DEFAULTS, ...reg.policy, ...(rc.policy || {}) };
   const stateDir = abs(process.env.LANES_ROUTER_STATE || rc.state);

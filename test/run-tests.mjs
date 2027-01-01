@@ -275,6 +275,28 @@ console.log('router');
   ok(got && got.length === 102 && got.subarray(96).toString('hex') === 'aabbccddeeff', 'route wake sends the magic packet');
 }
 
+// ---- broken JSON names the file ----
+console.log('broken JSON');
+{
+  const RD = path.join(tmp, 'router');
+  const route = (args) => sh(RD, 'node', ['.lanes/lanes.mjs', 'route', ...args]);
+  fs.writeFileSync(path.join(RD, '.lanes/config.json'), '{bad');
+  r = route(['board']);
+  ok(r.status === 1 && /lanes: \.lanes\/config\.json is not valid JSON: /.test(r.stderr), 'broken config.json names the file');
+
+  fs.writeFileSync(path.join(RD, '.lanes/config.json'), '{}');
+  fs.writeFileSync(path.join(RD, '.lanes/models.json'), '{"models": ');
+  r = route(['board']);
+  ok(r.status === 1 && /lanes: \.lanes\/models\.json is not valid JSON: /.test(r.stderr), 'broken models.json names the file');
+
+  fs.writeFileSync(path.join(RD, '.lanes/models.json'), JSON.stringify({ models: { solo: { cost: 'free' } } }));
+  const badBindings = path.join(tmp, 'bad-bindings.json');
+  fs.writeFileSync(badBindings, '{nope');
+  fs.writeFileSync(path.join(RD, '.lanes/config.json'), JSON.stringify({ router: { bindings: badBindings } }));
+  r = route(['board']);
+  ok(r.status === 1 && r.stderr.includes('is not valid JSON: ') && r.stderr.includes('bad-bindings.json'), 'broken bindings file names the file');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 fs.rmSync(tmp, { recursive: true, force: true });
 process.exit(failed ? 1 : 0);

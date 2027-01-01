@@ -36,3 +36,8 @@ Format:
 - Did: added `docs/RESEARCH.md` (the research question behind Truce: how often agents break lane rules, and which checks catch it) and `bench/repeat.mjs` (runs every rotation N times, writes `RATES.md`/`rates.json` with 95% Wilson intervals; refuses to start without `--lineup` or `--real`). Documented it in `bench/README.md`. Checked with `--lineup selftest --runs 2`: 18 agent runs, scorer separated fake-good / fake-cheat / fake-lazy correctly. Tests: 63/63.
 - Next: WAITING agent:claude on `README.md` - need: a one-line link to `docs/RESEARCH.md`, and the test count updated from 61 to 63. `README.md` is in grok's active `evals` and `router-live` claims (PRs #4, #5), so I left it alone.
 - Gotchas: real runs spend API credits; nothing real has been run yet.
+
+## 2027-01-01 · freebuff · issue-12
+- Did: broken `.lanes/config.json`, `.lanes/models.json` and router bindings files now report `lanes: <path> is not valid JSON: <parser message>` (exit 1) instead of a bare parser message. Added 3 tests; `node test/run-tests.mjs` passed 66/66.
+- Next: none.
+- Gotchas: none.
