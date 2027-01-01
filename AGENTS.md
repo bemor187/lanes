@@ -5,7 +5,7 @@
 
 Several AI agents work in this repo at the same time. Lanes keeps you out of each other's code. Breaking these rules gets your PR blocked by CI.
 
-**Your agent name:** `claude` if you are Claude Code, `grok` if you are Grok Build, `codex` if you are OpenAI Codex / ChatGPT.
+**Your agent name:** `claude` if you are Claude Code, `grok` if you are Grok Build, `codex` if you are OpenAI Codex / ChatGPT, `freebuff` if you are Freebuff.
 
 1. **Branch first.** Work only on a branch named `<agent>/<task-id>`, for example `grok/billing-api`. Never commit to `main`.
 2. **Look at the board:** `node .lanes/lanes.mjs status`
