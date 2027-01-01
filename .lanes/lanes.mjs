@@ -51,7 +51,7 @@ const VALUE_FLAGS = new Set(['agent', 'base', 'branch', 'task', 'n', 'for', 'unt
 
 // ---------- config ----------
 const DEFAULTS = {
-  agents: ['claude', 'grok', 'codex'],
+  agents: ['claude', 'grok', 'codex', 'freebuff'],
   board: 'lanes',
   remote: 'origin',
   strict: true,
@@ -815,7 +815,7 @@ Router (pick a model, fail over at limits, keep score):
   route clear <model> | reset <model>   end a cooldown | start a fixed model over
   route wake <machine>                  send Wake-on-LAN to a machine in the registry
 
-Agent identity: --agent > LANES_AGENT env > branch prefix (claude/..., grok/..., codex/...).
+Agent identity: --agent > LANES_AGENT env > branch prefix (claude/..., grok/..., codex/..., freebuff/...).
 `;
 
 function out(s) { process.stdout.write(s + '\n'); }

@@ -51,3 +51,8 @@ Format:
 - Did: on Windows, bench/run.mjs now passes one pre-quoted command line to spawn instead of a shell args array, so Node no longer prints DEP0190 and args with spaces, quotes or cmd metacharacters stay one argument. Added 2 tests; `node test/run-tests.mjs` passed 68/68.
 - Next: none.
 - Gotchas: none.
+
+## 2027-01-01 · freebuff · issue-10
+- Did: added `freebuff` to the known agents in `.lanes/config.json` and `DEFAULTS.agents`, named it in the Lanes AGENTS.md block, and added tests for claim, `whoami` and `check` from a `freebuff/` branch plus an installer check. `node test/run-tests.mjs` passed 71/71.
+- Next: none.
+- Gotchas: none.

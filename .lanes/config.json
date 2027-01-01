@@ -1,5 +1,5 @@
 {
-  "agents": ["claude", "grok", "codex"],
+  "agents": ["claude", "grok", "codex", "freebuff"],
   "board": "lanes",
   "remote": "origin",
   "defaultBase": "main",

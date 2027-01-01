@@ -128,6 +128,27 @@ r = lanes(O, ['check', '--json']);
 ok(r.status === 1 && JSON.parse(r.stdout).violations[0].type === 'unclaimed', 'strict mode flags unclaimed files');
 ok(lanes(O, ['check', '--no-strict']).status === 0, '--no-strict allows unclaimed files');
 
+// freebuff agent (issue #10)
+console.log('freebuff agent');
+{
+  const F = clone('freebuff');
+  g(F, 'checkout', '-q', '-b', 'freebuff/issue-9');
+  r = lanes(F, ['claim', 'fb-docs', 'Freebuff docs', 'src/freebuff.js']);
+  ok(r.status === 0 && /CLAIMED fb-docs for freebuff/.test(r.stdout), 'freebuff claims from a freebuff/ branch');
+  r = lanes(F, ['whoami']);
+  ok(r.status === 0 && r.stdout.trim() === 'freebuff', 'whoami reads freebuff from the branch');
+  fs.writeFileSync(path.join(F, 'src/freebuff.js'), '// fb\n');
+  g(F, 'add', '-A'); g(F, ...ident, 'commit', '-q', '-m', 'fb work');
+  r = lanes(F, ['check', '--json']);
+  ok(r.status === 0 && JSON.parse(r.stdout).pass, 'check passes for freebuff inside its lane');
+  fs.appendFileSync(path.join(F, 'src/auth/login.js'), '// sneak\n');
+  g(F, 'add', '-A'); g(F, ...ident, 'commit', '-q', '-m', 'fb sneak');
+  r = lanes(F, ['check', '--json']);
+  const fbRep = JSON.parse(r.stdout);
+  ok(r.status === 1 && fbRep.agent === 'freebuff' && fbRep.violations.some((v) => v.type === 'trespass' && v.owner === 'claude'), 'check on freebuff branch catches trespass');
+  lanes(F, ['release', 'fb-docs']);
+}
+
 // GitHub Actions env simulation
 r = lanes(X, ['check'], { GITHUB_HEAD_REF: 'grok/billing', GITHUB_BASE_REF: 'main', GITHUB_STEP_SUMMARY: path.join(tmp, 'summary.md') });
 ok(r.status === 1 && fs.readFileSync(path.join(tmp, 'summary.md'), 'utf8').includes('left its lane'), 'CI mode writes step summary and fails');
@@ -173,6 +194,7 @@ console.log('installer');
   sh(KIT, 'node', ['scripts/install.mjs', T]);
   ok((fs.readFileSync(path.join(T, 'AGENTS.md'), 'utf8').match(/LANES:BEGIN/g) || []).length === 1, 're-install does not duplicate the block');
   ok(fs.existsSync(path.join(T, '.github/workflows/lanes.yml')) && fs.existsSync(path.join(T, '.lanes/lanes.mjs')) && fs.existsSync(path.join(T, 'HANDOFF.md')) && fs.existsSync(path.join(T, '.lanes/models.example.json')), 'install copies CLI, workflow, HANDOFF, router example');
+  ok(JSON.parse(fs.readFileSync(path.join(T, '.lanes/config.json'), 'utf8')).agents.includes('freebuff'), 'installer ships the freebuff agent');
 }
 
 // benchmark harness end to end with scripted agents
