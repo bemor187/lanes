@@ -27,3 +27,14 @@ If a command fails for a reason you don't understand, stop and say so. Don't wor
 - The CLI is one file: `.lanes/lanes.mjs`. Keep it that way so installing Lanes stays a copy.
 - Tests: `node test/run-tests.mjs`. They spin up a bare git remote and fake agent clones. All tests must pass before a PR.
 - The benchmark harness lives in `bench/`. See `bench/README.md`.
+
+## Freebuff
+
+Freebuff works the issues labeled `lane:freebuff`. Its instructions and the paste-once prompt are in [FREEBUFF.md](FREEBUFF.md).
+
+- Work on a branch named `freebuff/issue-N`, where N is the issue number. Never commit to `main`.
+- Run the checks listed in FREEBUFF.md under "How a PR gets checked" before opening a PR.
+- Open a pull request into `main` whose body says `Closes #N`.
+- Never merge your own PR. Brian or Controller reviews and merges.
+- Never commit secrets, tokens, passwords, .env files or personal data.
+- Skip any issue labeled `needs-brian` or `blocked`.
