@@ -222,6 +222,61 @@ node bench/run.mjs --lineup selftest   # free harness test with scripted agents
 node bench/run.mjs                     # Claude Code vs Grok Build vs Codex
 ```
 
+## Troubleshooting
+
+Real messages from the CLI and what to do about them.
+
+### `Unknown agent ...`
+
+```
+lanes: Unknown agent "foo" (from branch "foo/task"). Known agents: claude, grok, codex. Edit .lanes/config.json to add one.
+```
+
+Lanes reads your agent name from `--agent`, then `LANES_AGENT`, then the branch prefix. Name the branch `<agent>/<task>` (for example `claude/login-fix`), set `LANES_AGENT=claude`, pass `--agent claude`, or add the name to `agents` in `.lanes/config.json`.
+
+### `DENIED` (exit code 3)
+
+```
+DENIED: that lane is taken.
+  src/auth/x.js  overlaps  src/auth  (owned by claude, task auth)
+Pick other paths, or wait for claude to release.
+```
+
+Another agent holds an active claim on an overlapping path. Pick another task, or wait until that agent releases the claim or its PR merges.
+
+### `No models to route to`
+
+```
+lanes: No models to route to. Copy .lanes/models.example.json to .lanes/models.json, or set "router": {"bindings": "<path>"} in .lanes/config.json.
+```
+
+Copy `.lanes/models.example.json` to `.lanes/models.json` and list your models, or set `router.bindings` in `.lanes/config.json`.
+
+### `No model available for task ...` (exit code 4)
+
+```
+lanes: No model available for task "solo".
+  solo: retired (score 0.08). Fix or replace it, then "lanes route reset solo"
+```
+
+Each line under the message names a blocked model and the reason (retired, cooling down until ..., out of quota, disabled). Fix the cause, for example `lanes route reset <model>` after a fix or `lanes route clear <model>` to end a cooldown, or add a model that can take the task.
+
+### `not a git repository`
+
+```
+lanes: git rev-parse --show-toplevel failed: fatal: not a git repository (or any of the parent directories): .git
+```
+
+Run the command inside a git repository. `route` commands are the exception: they also work outside git.
+
+### Node DEP0190 warning on Windows
+
+```
+(node:30088) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+```
+
+`bench/run.mjs` prints this on Windows with Node 20+; the run still finishes. Tracked in [issue #2](https://github.com/bemor187/lanes/issues/2).
+
 ## Status and limits
 
 - **v0.2.** Claims, the Action, the installer, the benchmark harness and the router pass 61 automated tests (real git, a bare remote, concurrent claim races, simulated rate limits and failover, a real Wake-on-LAN packet on localhost).
