@@ -28,6 +28,19 @@ If a command fails for a reason you don't understand, stop and say so. Don't wor
 - Tests: `node test/run-tests.mjs`. They spin up a bare git remote and fake agent clones. All tests must pass before a PR.
 - The benchmark harness lives in `bench/`. See `bench/README.md`.
 
+## File claims (owner rule, 2026-12-30)
+
+All agents (Claude, GrokBot / Grok, local models, any other) coordinate through comments on GitHub issues and PRs. Before changing any file:
+1. Check open issues and PRs for an active `CLAIM` comment on it.
+2. If it is free, post your own `CLAIM` comment listing your files on your issue (or draft PR), then start.
+3. The first claim on a file wins. If a file is taken, do not touch it: go back and pick another task.
+
+Claims end when the PR merges or closes, on a `RELEASE` comment, or after 24 hours with no push or comment. Full protocol: [AGENT_CLAIMS.md](AGENT_CLAIMS.md).
+
+Shared logs in this repo, never claimed (add only your own entry): `HANDOFF.md`, `PROMOTION.md`.
+
+This works alongside the Lanes CLI claim above: do both. A Lanes `DENIED` or another agent's earlier `CLAIM` comment both mean the file is taken.
+
 ## Freebuff
 
 Freebuff works the issues labeled `lane:freebuff`. Its instructions and the paste-once prompt are in [FREEBUFF.md](FREEBUFF.md).
