@@ -56,3 +56,8 @@ Format:
 - Did: added `freebuff` to the known agents in `.lanes/config.json` and `DEFAULTS.agents`, named it in the Lanes AGENTS.md block, and added tests for claim, `whoami` and `check` from a `freebuff/` branch plus an installer check. `node test/run-tests.mjs` passed 71/71.
 - Next: none.
 - Gotchas: none.
+
+## 2027-01-01 · freebuff · issue-11
+- Did: router flags `--n` and `--tries` now require whole numbers of 1 or more, and `--secs` requires a finite number of 0 or more; bad input prints a one-line error naming the flag and exits 2, and a bad `--secs` writes no log record. Added tests for each flag; `node test/run-tests.mjs` passed 87/87.
+- Next: none.
+- Gotchas: none.
