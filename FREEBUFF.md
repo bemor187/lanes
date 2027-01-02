@@ -4,8 +4,6 @@ Freebuff works the issues labeled [`lane:freebuff`](https://github.com/bemor187/
 
 PRs must come from branches named `freebuff/issue-N`, where N is the issue number. Freebuff never merges its own PRs.
 
-Note: until issue #10 is fixed, `node .lanes/lanes.mjs claim` rejects the agent name `freebuff`. Until then, post the CLAIM comment on the issue and carry on without the CLI claim.
-
 ## Paste this into Freebuff
 
 ```text
