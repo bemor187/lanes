@@ -12,3 +12,4 @@
 {"ts":"2026-12-30T18:16:56.012Z","agent":"claude","type":"claim","id":"agent-claims","title":"Agent file-claim rules","paths":["AGENT_CLAIMS.md","CLAUDE.md"]}
 {"ts":"2026-12-31T15:21:37.480Z","agent":"claude","type":"claim","id":"research-harness","title":"Research write-up and repeat-run harness","paths":["docs/RESEARCH.md","bench/repeat.mjs","bench/README.md"]}
 {"ts":"2026-12-31T15:30:26.141Z","agent":"claude","type":"release","ids":["research-harness"]}
+{"ts":"2027-01-02T01:07:30.697Z","agent":"freebuff","type":"claim","id":"issue-29","title":"Remove stale issue #10 note from FREEBUFF.md","paths":["FREEBUFF.md"]}

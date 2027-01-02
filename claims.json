@@ -113,6 +113,16 @@
       "status": "released",
       "claimedAt": "2026-12-31T15:21:37.480Z",
       "releasedAt": "2026-12-31T15:30:26.141Z"
+    },
+    {
+      "id": "issue-29",
+      "agent": "freebuff",
+      "title": "Remove stale issue #10 note from FREEBUFF.md",
+      "paths": [
+        "FREEBUFF.md"
+      ],
+      "status": "active",
+      "claimedAt": "2027-01-02T01:07:30.697Z"
     }
   ]
 }
