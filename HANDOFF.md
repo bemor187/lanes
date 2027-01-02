@@ -66,3 +66,8 @@ Format:
 - Did: added `scripts/check.mjs`, one command that runs `node test/run-tests.mjs`, `node .lanes/lanes.mjs check` when a claim board exists (skipped with a note when there is no board yet), and `research/claim-audit/claim_audit.py --help` (skipped when Python is not installed), then prints `ALL CHECKS PASSED` or `CHECKS FAILED` and exits non-zero on failure. Documented it in README.md (Development section) and AGENTS.md ("Working on Lanes itself"). `node scripts/check.mjs` printed ALL CHECKS PASSED with 87 passed, 0 failed; a forced test failure printed CHECKS FAILED and exited 1; a repo without a board skipped the lane check and passed.
 - Next: none.
 - Gotchas: README.md and AGENTS.md are still in grok's old `evals` and `router-live` Lanes board claims, so once this branch is committed `lanes check` reports them as trespass (same as PR #26). The GitHub CLAIM tool returned 0 for this issue.
+
+## 2027-01-02 · freebuff · issue-29
+- Did: removed the stale note in FREEBUFF.md that said `lanes.mjs claim` rejects `freebuff` until issue #10 is fixed. Issue #10 is fixed (PR #26); `freebuff` is a known agent now.
+- Next: none.
+- Gotchas: none.
