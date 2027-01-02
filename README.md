@@ -290,6 +290,17 @@ Run the command inside a git repository. `route` commands are the exception: the
 
 How often do agents follow the claim rules, and which cheap checks catch it when they don't? [`docs/COORDINATION.md`](docs/COORDINATION.md) explains the claim-by-comment rule, the claim board, the router's scoring, and the research questions. [`research/claim-audit/claim_audit.py`](research/claim-audit/claim_audit.py) checks a repo's issue and PR comments and commits for claims and rule breaks, and [`evidence/`](evidence/README.md) has its first results on real history, anonymized for private repos. The controlled benchmark is [`docs/RESEARCH.md`](docs/RESEARCH.md).
 
+## Development
+
+Requires Node 18+ and Python 3 for the research script. Nothing to `npm install`.
+
+```bash
+node scripts/check.mjs      # everything CI runs: tests, lane check, claim-audit help
+node test/run-tests.mjs     # the automated test suite only
+```
+
+`node scripts/check.mjs` runs the tests, `node .lanes/lanes.mjs check` when a Lanes claim board exists, and `research/claim-audit/claim_audit.py --help` to confirm the research script loads (it is skipped with a note when Python is not installed). It prints `ALL CHECKS PASSED` or `CHECKS FAILED` and exits non-zero on failure.
+
 ## License
 
 MIT
